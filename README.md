@@ -1,19 +1,12 @@
-# Savora
+# Savora (React)
 
-Prototype web berukuran layar ponsel. Tanpa build dan tanpa dependensi.
+Butuh Node.js 20.19 atau lebih baru.
 
-## Menjalankan
-1. Ekstrak zip, lalu di VS Code: File > Open Folder > savora.
-2. Buka index.html di browser (klik dua kali), atau pakai ekstensi Live Server.
-3. Untuk tampilan ponsel: F12, lalu Ctrl+Shift+M.
+    npm install
+    npm run dev -- --host 0.0.0.0
 
-## File
-- index.html: kerangka halaman
-- style.css: warna dan tata letak
-- app.js: data, hitungan, dan layar
+Buka alamat jaringan yang ditampilkan terminal, misalnya `http://192.168.1.14:5173/`, dari perangkat lain dalam jaringan Wi-Fi yang sama.
+Tes logika: `npm test`. Build produksi: `npm run build`.
 
-## Import CSV
-Coba contoh.csv di tab Activity. Kolom: tanggal,jenis,kategori,nominal,keterangan.
-
-## Belum ada
-Backend, login, LLM, dan pembacaan PDF DANA.
+Contoh CSV ada di `contoh.csv`. Data tersimpan di browser.
+Belum ada: backend, login, LLM, dan pembacaan PDF DANA.

@@ -1,0 +1,56 @@
+@import "tailwindcss";
+:root { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --line:#E1EAE5; color-scheme: light dark }
+:root[data-theme="light"] { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --line:#E1EAE5; color-scheme: light }
+:root[data-theme="dark"] { --bg:#121A17; --card:#1B2622; --fg:#EAF3EF; --mut:#A7BAB2; --pri:#6FD0AE; --on:#10201A; --mint:#21382F; --neg:#F0A29D; --line:#2D3D36; color-scheme: dark }
+@layer base {
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
+  body { background: var(--bg); color: var(--fg); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums }
+  button { cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 140ms cubic-bezier(.23,1,.32,1) }
+  button:active { transform: scale(.97) }
+  :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+  h1 { @apply mb-4 text-2xl font-bold }
+}
+@layer components {
+  header { @apply flex items-center justify-between rounded-b-3xl text-white; background: #123D31; padding: calc(12px + env(safe-area-inset-top)) max(16px, calc(50% - 430px)) 12px }
+  header :focus-visible { outline-color: #DDF3E9 }
+  .header-actions { @apply flex items-center gap-2 }
+  .tagline { @apply block text-xs; color: #BFE3D4 }
+  .savi svg { @apply block size-13 }
+  .avatar { @apply grid size-12 place-items-center rounded-full; background: #1F735C }
+  main { @apply mx-auto max-w-[430px] px-4 pt-4; padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+  .grid-cards { @apply grid gap-x-4 }
+  .card { @apply mb-4 block min-w-0 rounded-2xl border p-4 shadow-sm; background: var(--card); border-color: var(--line) }
+  .hero { @apply rounded-3xl border-0; background: var(--pri); color: var(--on) }
+  .mint { @apply border-0; background: var(--mint) }
+  .big { @apply text-3xl font-extrabold }
+  .row { @apply flex items-center justify-between gap-2 py-2 }
+  .muted { @apply text-sm; color: var(--mut) }
+  .neg { color: var(--neg) }
+  .btn { @apply min-h-12 w-full rounded-xl border px-4 font-semibold; border-color: var(--line) }
+  .primary, .seg [aria-pressed="true"] { background: var(--pri); color: var(--on) }
+  .seg { @apply mb-4 flex gap-2 }
+  .field { @apply mb-2 block text-sm; color: var(--mut) }
+  input, select { @apply mt-1 min-h-12 w-full rounded-xl border px-4 text-base; background: var(--card); color: var(--fg); border-color: var(--line) }
+  input[type="file"] { @apply py-2 }
+  .money { @apply relative block }
+  .money::before { content: "Rp"; position: absolute; left: 16px; top: 16px; font-size: 16px }
+  .money input { @apply pl-12 }
+  .bar { @apply h-3.5 overflow-hidden rounded-full; background: var(--line) }
+  .bar div { height: 100%; border-radius: inherit }
+  .dot { @apply mr-2 inline-block size-3 rounded-full }
+  nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t px-1 pt-2; background: var(--card); border-color: var(--line); padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
+  nav button { @apply flex max-w-48 flex-1 flex-col items-center rounded-xl py-1 text-xs; color: var(--mut) }
+  nav button[aria-current="page"] { color: var(--pri); background: var(--mint) }
+  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-3xl p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms ease-out, transform 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete }
+  dialog[open] { opacity: 1; transform: none }
+  @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }
+  dialog::backdrop { background: #0008 }
+  .enter { animation: enter 150ms cubic-bezier(.23,1,.32,1) }
+  .fade { animation: fade 200ms ease-out }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(6px) } }
+@keyframes fade { from { opacity: 0 } }
+@media (min-width: 700px) { main { max-width: 892px } .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start } }
+@media (max-width: 359px) { .tagline { display: none } .big { font-size: 1.5rem } .row { flex-wrap: wrap } .card { padding: 12px } }
+@media (orientation: landscape) and (max-height: 500px) { header { padding-top: 4px; padding-bottom: 4px } nav { padding-top: 2px } nav button { flex-direction: row; justify-content: center; gap: 6px; min-height: 44px } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
