@@ -40,7 +40,15 @@
   .dot { @apply mr-2 inline-block size-3 rounded-full }
   nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t px-1 pt-2; background: var(--card); border-color: var(--line); padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
   nav button { @apply flex max-w-48 flex-1 flex-col items-center rounded-xl py-1 text-xs; color: var(--mut) }
-  nav button[aria-current="page"] { color: var(--pri); background: var(--mint) }
+  nav button[aria-current="page"] { color: var(--pri) }
+  .navicon { @apply grid h-8 w-12 place-items-center rounded-full; transition: transform 150ms cubic-bezier(.23,1,.32,1) }
+  nav [aria-current="page"] .navicon { background: var(--mint); transform: scale(1.08) }
+  .tile { @apply grid size-8 shrink-0 place-items-center rounded-xl; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent) }
+  .bubble { @apply max-w-[88%] rounded-2xl border p-3 whitespace-pre-wrap; background: var(--card); border-color: var(--line) }
+  .bubble.user { @apply self-end; background: var(--pri); color: var(--on) }
+  .chip { @apply flex min-h-11 items-center gap-2 rounded-full px-4 text-sm; background: var(--mint) }
+  .consent { @apply my-3 flex items-start gap-2 }
+  .consent input { @apply mt-0 min-h-5 w-5 shrink-0; accent-color: var(--pri) }
   dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-3xl p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms ease-out, transform 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete }
   dialog[open] { opacity: 1; transform: none }
   @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }
