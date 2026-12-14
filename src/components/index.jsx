@@ -39,14 +39,11 @@ export const Bar = ({ value, max, color, label }) => {
   )
 }
 export const pct = (v, max) => max ? Math.round(v / max * 100) + '%' : '–'
-export const Row = ({ t, onDelete }) => {
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(t.d) ? t.d.slice(8, 10) + '-' + t.d.slice(5, 7) + '-' + t.d.slice(0, 4) : t.d
-  return (
-    <div className="row">
-      <Tile icon={CAT_ICON[t.cat] || Package} color={COLORS[CATS.indexOf(t.cat)]} />
-      <div className="min-w-0 flex-1 break-words">{t.note || t.cat}<div className="muted">{date} · {t.type === 'pindah' ? 'Pindah dana' : t.cat}</div></div>
-      <span className={'whitespace-nowrap ' + (t.type === 'keluar' ? 'neg' : '')}>{t.type === 'masuk' ? '+' : t.type === 'keluar' ? '−' : ''}{rp(t.amt)}</span>
-      {onDelete && <button className="px-3 text-xl" aria-label={'Hapus ' + (t.note || t.cat)} onClick={() => onDelete(t)}>×</button>}
-    </div>
-  )
-}
+export const Row = ({ t, onDelete }) => (
+  <div className="row">
+    <Tile icon={CAT_ICON[t.cat] || Package} color={COLORS[CATS.indexOf(t.cat)]} />
+    <div className="min-w-0 flex-1 break-words">{t.note || t.cat}<div className="muted">{t.d} · {t.type === 'pindah' ? 'Pindah dana' : t.cat}</div></div>
+    <span className={'whitespace-nowrap ' + (t.type === 'keluar' ? 'neg' : '')}>{t.type === 'masuk' ? '+' : t.type === 'keluar' ? '−' : ''}{rp(t.amt)}</span>
+    {onDelete && <button className="px-3 text-xl" aria-label={'Hapus ' + (t.note || t.cat)} onClick={() => onDelete(t)}>×</button>}
+  </div>
+)

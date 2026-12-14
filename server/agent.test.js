@@ -1,38 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert'
-import { run, OFF } from './agent.js'
+import { run, context, OFF } from './agent.js'
 import { seed } from '../src/lib/data.js'
-import { offline } from '../src/lib/tools.js'
-
+import { direct } from '../src/lib/tools.js'
 test('agen memakai alat tanpa mengubah data', async () => {
-  const state = seed()
-  const before = JSON.stringify(state)
-  let count = 0
-  const toolCall = { role: 'assistant', tool_calls: [{ id: '1', type: 'function', function: { name: 'simulasi_beli', arguments: '{"harga":300000}' } }] }
-  const result = await run([{ role: 'user', content: 'beli sepatu' }], state, async ({ messages }) => {
-    count++
-    if (count === 1) return toolCall
-    assert.equal(messages.at(-2), toolCall)
-    return { content: 'ok' }
-  })
-  assert.deepEqual([result.reply, result.steps.length, JSON.stringify(state)], ['ok', 1, before])
+  const state = seed(), before = JSON.stringify(state); let n = 0
+  const call = { role: 'assistant', tool_calls: [{ id: '1', type: 'function', function: { name: 'simulasi_beli', arguments: '{"harga":300000}' } }] }
+  const out = await run([{ role: 'user', content: 'beli sepatu' }], state, async ({ messages }) => n++ ? (assert.equal(messages.at(-2), call), { content: 'ok' }) : call)
+  assert.deepEqual([out.reply, out.steps.length, JSON.stringify(state)], ['ok', 1, before])
 })
-
-test('agen membatasi maksimal lima langkah alat', async () => {
-  let count = 0
-  await run([], seed(), async () => {
-    count++
-    return { tool_calls: [{ id: 'x', function: { name: 'ringkasan', arguments: '{}' } }] }
-  })
-  assert.equal(count, 5)
+test('maksimal 5 langkah', async () => { let n = 0; await run([], seed(), async () => (n++, { tool_calls: [{ id: 'x', function: { name: 'ringkasan', arguments: '{}' } }] })); assert.equal(n, 5) })
+test('luar topik ditolak', async () => assert.equal((await run([], seed(), async () => ({ content: 'LUAR_TOPIK' }))).reply, OFF))
+test('jawaban kode tanpa LLM', () => {
+  assert.match(direct('mau beli 2 sepatu 300 ribu', seed()).reply, /Analisis:.*\n\nSaran:/s)
+  assert.ok(direct('Cukupkah uangku?', seed()))
+  assert.equal(direct('kemarin beli kopi 20 ribu, boros gak?', seed()), null)
 })
-
-test('jawaban lokal memahami harga pembelian', () => {
-  assert.match(offline('mau beli sepatu 300 ribu', seed()).reply, /300\.000/)
-})
-
-test('agen menolak pertanyaan di luar topik', async () => {
-  const result = await run([], seed(), async () => ({ content: 'LUAR_TOPIK' }))
-  assert.equal(result.reply, OFF)
-  assert.match(result.reply, /^Maaf,/)
+test('konteks dan salah tolak', async () => {
+  const c = context(Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'p' + i })))
+  assert.deepEqual([c.history.length, c.earlier], [6, ['p0', 'p2', 'p4']])
+  let n = 0
+  assert.equal((await run([{ role: 'user', content: 'kok duit cepat habis' }], seed(), async () => ({ content: n++ ? 'jawab' : 'LUAR_TOPIK' }))).reply, 'jawab')
 })

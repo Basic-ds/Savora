@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight, ChartPie, Target, Lightbulb, History, Upload, ShieldCheck } from 'lucide-react'
-import { offline, direct, actions, OUT_OF_SCOPE_REPLY, SUGGESTED_QUESTIONS } from '../lib/tools.js'
+import { offline, direct, actions } from '../lib/tools.js'
 import { CATS, COLORS, ago, rp, toNum, total, status, parseCSV, flow } from '../lib/data.js'
 import { Card, Money, Field, Bar, Row, pct, CAT_ICON } from '../components/index.jsx'
 
@@ -69,49 +69,32 @@ export function Activity({ s, setS, sub, setSub }) {
     </Card>}</div></>
 }
 
-export function Assistant({ s, chat, setChat, go, onlineConsent, setOnlineConsent }) {
+export function Assistant({ s, chat, setChat, go }) {
   const [busy, setBusy] = useState(false)
   const send = async text => {
     if (!text.trim() || busy) return
     const history = [...chat, { role: 'user', content: text.trim() }]
-    setChat(history)
-    const local = direct(text, s)
-    if (local) {
-      setChat([...history, { role: 'assistant', content: local.reply, steps: local.steps }])
-      return
-    }
-    if (!onlineConsent) {
-      const out = offline(text, s)
-      setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: true }])
-      return
-    }
-    setBusy(true)
-    try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history, state: s, consent: true }) })
-      if (!r.ok) throw new Error(`Chat API returned ${r.status}`)
-      const out = await r.json()
-      if (typeof out.reply !== 'string') throw new Error('Chat API returned an invalid response')
-      setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps }])
-    } catch {
-      const out = offline(text, s)
-      setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: true }])
-    } finally { setBusy(false) }
+    setChat(history); setBusy(true)
+    let out = direct(text, s)
+    if (!out) try {
+      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: history.slice(-30).map(({ role, content }) => ({ role, content })), state: s }) })
+      if (!r.ok) throw new Error()
+      out = await r.json()
+    } catch { out = { ...offline(text, s), offline: true } }
+    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: out.offline, cached: out.cached }]); setBusy(false)
   }
   return <>
-    <h1>Savora AI</h1>
+    <div className="flex items-start justify-between"><h1>Savora AI</h1>{chat.length > 0 && <button className="chip" disabled={busy} onClick={() => setChat([])}>Hapus chat</button>}</div>
     <div className="flex flex-col gap-3" aria-live="polite">
-      {!chat.length && <Card title="Halo, aku Savi" icon={Sparkles}>Aku bisa mengecek datamu dan menjawab. Aku hanya bisa membaca, tidak mengubah data. Chat lokal tersedia tanpa mengirim data keluar dari perangkat.</Card>}
+      {!chat.length && <Card title="Halo, aku Savi" icon={Sparkles}>Aku bisa mengecek datamu dan menjawab. Aku belum bisa mengubah apa pun. Pakai data contoh, karena paket gratis Gemini memakai isi percakapan.</Card>}
       {chat.map((m, i) => <div key={i} className={'bubble enter ' + m.role}>
         {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.content}
-        {m.offline && <div className="muted">Mode lokal, tidak dikirim ke Gemini</div>}
-        {m.role === 'assistant' && m.content === OUT_OF_SCOPE_REPLY && <div className="mt-2 flex flex-wrap gap-2">{SUGGESTED_QUESTIONS.map(q => <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}>{q}</button>)}</div>}
-        {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.tab} type="button" className="chip" onClick={() => go(a.tab)}>{a.label}</button>)}</div>}
-      </div>)}
+        {m.offline && <div className="muted">Mode tanpa LLM</div>}{m.cached && <div className="muted">Dari jawaban sebelumnya</div>}
+        {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.tab} className="chip" onClick={() => go(a.tab)}>{a.label}</button>)}</div>}</div>)}
       {busy && <div className="muted">Savi sedang mengecek…</div>}
     </div>
-    {chat.at(-1)?.content !== OUT_OF_SCOPE_REPLY && <div className="my-3 flex flex-wrap gap-2">{[[Wallet, SUGGESTED_QUESTIONS[0]], [ShoppingBag, SUGGESTED_QUESTIONS[1]], [TrendingUp, SUGGESTED_QUESTIONS[2]]].map(([I, q]) => <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}><I size={16} />{q}</button>)}</div>}
-    <label className="consent muted"><input type="checkbox" checked={onlineConsent} onChange={e => setOnlineConsent(e.target.checked)} /><span>Setujui pengiriman pesan chat dan data keuangan ke Google Gemini untuk jawaban online. Jika tidak dicentang, chat hanya diproses di perangkat.</span></label>
-    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" aria-label="Pesan" placeholder="Tanya Savi" autoComplete="off" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim" disabled={busy}><Send size={18} /></button></form>
+    <div className="my-3 flex flex-wrap gap-2">{[[Wallet, 'Cukupkah uangku?'], [ShoppingBag, 'Mau beli sepatu 300 ribu'], [TrendingUp, 'Apa pola belanjaku?']].map(([I, q]) => <button key={q} className="chip" onClick={() => send(q)}><I size={16} />{q}</button>)}</div>
+    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
   </>
 }
 
@@ -149,5 +132,5 @@ export function Profile({ s, setS, close }) {
       <Field label="Nama" name="name" defaultValue={s.name} /><Money label="Uang bulanan" name="monthly" value={s.monthly} /><Money label="Saldo sekarang" name="saldo" value={s.saldo} />
       <Field label="Uang saku berikutnya" name="next" type="date" defaultValue={s.next} /><Money label="Tagihan belum dibayar" name="bills" value={s.bills} /><Money label="Sisihan tabungan periode ini" name="set" value={s.set} />
       {error && <p className="neg" role="alert">{error}</p>}<button className="btn primary">Simpan</button></form>
-    <Card icon={ShieldCheck} title="Privasi"><p className="muted">Data hanya tersimpan di browser ini, kecuali Anda menyetujui chat online Gemini.</p><button className="btn" onClick={() => armed ? setS(null) : setArmed(true)}>{armed ? 'Ketuk lagi untuk menghapus' : 'Hapus dan kembalikan data contoh'}</button></Card></>
+    <Card icon={ShieldCheck} title="Privasi"><p className="muted">Data hanya tersimpan di browser ini.</p><button className="btn" onClick={() => armed ? setS(null) : setArmed(true)}>{armed ? 'Ketuk lagi untuk menghapus' : 'Hapus dan kembalikan data contoh'}</button></Card></>
 }

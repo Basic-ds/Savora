@@ -13,18 +13,7 @@ export const words = n => {
   const q = Math.round(x / u * 100) / 100
   return (q * u !== x ? 'sekitar ' : '') + (n < 0 ? 'minus ' : '') + q.toLocaleString('id-ID') + ' ' + w
 }
-export const createId = (cryptoApi = globalThis.crypto) => {
-  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID()
-  if (typeof cryptoApi?.getRandomValues === 'function') {
-    const bytes = cryptoApi.getRandomValues(new Uint8Array(16))
-    bytes[6] = (bytes[6] & 0x0f) | 0x40
-    bytes[8] = (bytes[8] & 0x3f) | 0x80
-    const hex = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('')
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-}
-const tx = (n, amt, cat, note, type = 'keluar') => ({ id: createId(), d: ago(n), amt, cat, note, type })
+const tx = (n, amt, cat, note, type = 'keluar') => ({ id: crypto.randomUUID(), d: ago(n), amt, cat, note, type })
 export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldo: 850000, next: ago(-14), bills: 150000, set: 100000,
   goal: { name: 'Laptop bekas', target: 3000000, have: 200000, due: ago(-168) },
   budget: { Makan: 600000, Transport: 200000, Kuliah: 150000, Hiburan: 150000, Lainnya: 100000 },
@@ -48,5 +37,5 @@ export const flow = (t, sign) => t.imp ? 0 : sign * (t.type === 'masuk' ? t.amt 
 export const parseCSV = text => text.trim().split(/\r?\n/).map(l => {
   const [d, type, cat, a, note = ''] = l.split(/[,;]/).map(x => x.trim())
   return /^\d{4}-\d\d-\d\d$/.test(d) && ['masuk', 'keluar', 'pindah'].includes(type) && /^\d+$/.test(a) && +a > 0
-    ? { id: createId(), d, type, cat: CATS.includes(cat) ? cat : 'Lainnya', amt: +a, note, imp: true } : null
+    ? { id: crypto.randomUUID(), d, type, cat: CATS.includes(cat) ? cat : 'Lainnya', amt: +a, note, imp: true } : null
 })

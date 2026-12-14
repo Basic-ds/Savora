@@ -13,7 +13,9 @@ test('alat transaksi menyamarkan data kontak dan hanya membaca data', () => {
 })
 
 test('chat lokal mensimulasikan harga dalam ribuan', () => {
-  assert.match(offline('Mau beli sepatu 300 ribu', seed()).reply, /300\.000/)
+  const result = TOOLS.simulasi_beli.run(seed(), { harga: 300000 })
+  assert.match(offline('Mau beli sepatu 300 ribu', seed()).reply, /Batas harianmu berubah/)
+  assert.equal(result.harga, 'Rp300.000')
 })
 
 test('jawaban kode mengidentifikasi pertanyaan uang dan pembelian', () => {

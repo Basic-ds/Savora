@@ -1,6 +1,5 @@
 @import "tailwindcss";
-:root { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --line:#E1EAE5; color-scheme: light dark }
-:root[data-theme="light"] { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --line:#E1EAE5; color-scheme: light }
+:root { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --line:#E1EAE5; color-scheme: light }
 :root[data-theme="dark"] { --bg:#121A17; --card:#1B2622; --fg:#EAF3EF; --mut:#A7BAB2; --pri:#6FD0AE; --on:#10201A; --mint:#21382F; --neg:#F0A29D; --line:#2D3D36; color-scheme: dark }
 @layer base {
   html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
@@ -13,10 +12,11 @@
 @layer components {
   header { @apply flex items-center justify-between rounded-b-3xl text-white; background: #123D31; padding: calc(12px + env(safe-area-inset-top)) max(16px, calc(50% - 430px)) 12px }
   header :focus-visible { outline-color: #DDF3E9 }
-  .header-actions { @apply flex items-center gap-2 }
   .tagline { @apply block text-xs; color: #BFE3D4 }
   .savi svg { @apply block size-13 }
   .avatar { @apply grid size-12 place-items-center rounded-full; background: #1F735C }
+  .header-actions { @apply flex items-center gap-2 }
+  .theme-toggle { background: #2A5B4D }
   main { @apply mx-auto max-w-[430px] px-4 pt-4; padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
   .grid-cards { @apply grid gap-x-4 }
   .card { @apply mb-4 block min-w-0 rounded-2xl border p-4 shadow-sm; background: var(--card); border-color: var(--line) }
@@ -47,8 +47,6 @@
   .bubble { @apply max-w-[88%] rounded-2xl border p-3 whitespace-pre-wrap; background: var(--card); border-color: var(--line) }
   .bubble.user { @apply self-end; background: var(--pri); color: var(--on) }
   .chip { @apply flex min-h-11 items-center gap-2 rounded-full px-4 text-sm; background: var(--mint) }
-  .consent { @apply my-3 flex items-start gap-2 }
-  .consent input { @apply mt-0 min-h-5 w-5 shrink-0; accent-color: var(--pri) }
   dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-3xl p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms ease-out, transform 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete }
   dialog[open] { opacity: 1; transform: none }
   @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }
