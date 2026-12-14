@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert'
-import { run } from './agent.js'
+import { run, OFF } from './agent.js'
 import { seed } from '../src/lib/data.js'
 import { offline } from '../src/lib/tools.js'
 
@@ -29,4 +29,10 @@ test('agen membatasi maksimal lima langkah alat', async () => {
 
 test('jawaban lokal memahami harga pembelian', () => {
   assert.match(offline('mau beli sepatu 300 ribu', seed()).reply, /300\.000/)
+})
+
+test('agen menolak pertanyaan di luar topik', async () => {
+  const result = await run([], seed(), async () => ({ content: 'LUAR_TOPIK' }))
+  assert.equal(result.reply, OFF)
+  assert.match(result.reply, /^Maaf,/)
 })

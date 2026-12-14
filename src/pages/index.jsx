@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight, ChartPie, Target, Lightbulb, History, Upload, ShieldCheck } from 'lucide-react'
-import { offline } from '../lib/tools.js'
+import { offline, direct, actions, OUT_OF_SCOPE_REPLY, SUGGESTED_QUESTIONS } from '../lib/tools.js'
 import { CATS, COLORS, ago, rp, toNum, total, status, parseCSV, flow } from '../lib/data.js'
 import { Card, Money, Field, Bar, Row, pct, CAT_ICON } from '../components/index.jsx'
 
@@ -69,12 +69,17 @@ export function Activity({ s, setS, sub, setSub }) {
     </Card>}</div></>
 }
 
-export function Assistant({ s, chat, setChat }) {
-  const [busy, setBusy] = useState(false), [onlineConsent, setOnlineConsent] = useState(false)
+export function Assistant({ s, chat, setChat, go, onlineConsent, setOnlineConsent }) {
+  const [busy, setBusy] = useState(false)
   const send = async text => {
     if (!text.trim() || busy) return
     const history = [...chat, { role: 'user', content: text.trim() }]
     setChat(history)
+    const local = direct(text, s)
+    if (local) {
+      setChat([...history, { role: 'assistant', content: local.reply, steps: local.steps }])
+      return
+    }
     if (!onlineConsent) {
       const out = offline(text, s)
       setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: true }])
@@ -99,10 +104,12 @@ export function Assistant({ s, chat, setChat }) {
       {chat.map((m, i) => <div key={i} className={'bubble enter ' + m.role}>
         {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.content}
         {m.offline && <div className="muted">Mode lokal, tidak dikirim ke Gemini</div>}
+        {m.role === 'assistant' && m.content === OUT_OF_SCOPE_REPLY && <div className="mt-2 flex flex-wrap gap-2">{SUGGESTED_QUESTIONS.map(q => <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}>{q}</button>)}</div>}
+        {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.tab} type="button" className="chip" onClick={() => go(a.tab)}>{a.label}</button>)}</div>}
       </div>)}
       {busy && <div className="muted">Savi sedang mengecek…</div>}
     </div>
-    <div className="my-3 flex flex-wrap gap-2">{[[Wallet, 'Cukupkah uangku?'], [ShoppingBag, 'Mau beli sepatu 300 ribu'], [TrendingUp, 'Apa pola belanjaku?']].map(([I, q]) => <button key={q} className="chip" disabled={busy} onClick={() => send(q)}><I size={16} />{q}</button>)}</div>
+    {chat.at(-1)?.content !== OUT_OF_SCOPE_REPLY && <div className="my-3 flex flex-wrap gap-2">{[[Wallet, SUGGESTED_QUESTIONS[0]], [ShoppingBag, SUGGESTED_QUESTIONS[1]], [TrendingUp, SUGGESTED_QUESTIONS[2]]].map(([I, q]) => <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}><I size={16} />{q}</button>)}</div>}
     <label className="consent muted"><input type="checkbox" checked={onlineConsent} onChange={e => setOnlineConsent(e.target.checked)} /><span>Setujui pengiriman pesan chat dan data keuangan ke Google Gemini untuk jawaban online. Jika tidak dicentang, chat hanya diproses di perangkat.</span></label>
     <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" aria-label="Pesan" placeholder="Tanya Savi" autoComplete="off" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim" disabled={busy}><Send size={18} /></button></form>
   </>

@@ -5,7 +5,7 @@ Butuh Node.js 20.19 atau lebih baru.
     npm install
     npm run dev
 
-Buka alamat "Network" yang tampil di terminal dari HP (Wi-Fi yang sama).
+Buka alamat "Local" yang tampil di terminal. Server hanya menerima koneksi dari komputer ini.
 Tes logika: `npm test`. Build produksi: `npm run build`.
 
 Contoh CSV ada di `contoh.csv`. Data tersimpan di browser.

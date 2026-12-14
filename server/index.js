@@ -21,14 +21,28 @@ const validState = state => {
 }
 
 async function callLLM(body) {
-  const r = await fetch(`${base.replace(/\/+$/, '')}/chat/completions`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(30000),
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, ...body })
-  })
-  if (!r.ok) throw new Error(`LLM returned ${r.status}`)
-  return (await r.json()).choices[0].message
+  const models = [...new Set([model, process.env.LLM_FALLBACK || 'gemini-3.5-flash-lite'])]
+  let error
+  for (const selectedModel of models) {
+    try {
+      const r = await fetch(`${base.replace(/\/+$/, '')}/chat/completions`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(30000),
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ model: selectedModel, reasoning_effort: 'low', ...body })
+      })
+      if (r.ok) {
+        const data = await r.json()
+        return data.choices[0].message
+      }
+      error = new Error(`LLM returned ${r.status}: ${await r.text()}`)
+      if (r.status !== 429 && r.status < 500) throw error
+    } catch (e) {
+      error = e
+      if (e.name !== 'TimeoutError' && !e.message?.startsWith('LLM returned 4')) throw e
+    }
+  }
+  throw error
 }
 
 const server = createServer(async (req, res) => {

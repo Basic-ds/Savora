@@ -9,7 +9,7 @@ const ICONS = { Home: House, Activity: ReceiptText, AI: Sparkles, Budget: ChartP
 const PAGES = { Home, Activity, AI: Assistant, Budget, Savings }
 
 export default function App() {
-  const [s, setState] = useState(load), [tab, setTab] = useState('Home'), [sub, setSub] = useState('add'), [open, setOpen] = useState(false), [chat, setChat] = useState([])
+  const [s, setState] = useState(load), [tab, setTab] = useState('Home'), [sub, setSub] = useState('add'), [open, setOpen] = useState(false), [chat, setChat] = useState([]), [onlineConsent, setOnlineConsent] = useState(false)
   const [theme, setTheme] = useState(() => localStorage.getItem('savora-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const dialog = useRef(null)
   // null berarti hapus semua dan kembali ke data contoh
@@ -36,7 +36,7 @@ export default function App() {
         <button className="avatar" aria-label="Buka profil" onClick={() => setOpen(true)}><UserRound aria-hidden="true" /></button>
       </div>
     </header>
-    <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} /></main>
+    <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} onlineConsent={onlineConsent} setOnlineConsent={setOnlineConsent} /></main>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Profile">{open && <Profile s={s} setS={setS} close={() => setOpen(false)} />}</dialog>
     <nav aria-label="Menu utama">{Object.entries(ICONS).map(([name, I]) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}><span className="navicon"><I size={20} aria-hidden="true" /></span>{name === 'AI' ? 'AI Assistant' : name}</button>)}</nav>
     <Toaster position="bottom-center" offset={{ bottom: 88 }} mobileOffset={{ bottom: 88 }} />
