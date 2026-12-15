@@ -47,6 +47,11 @@
   .bubble { @apply max-w-[88%] rounded-2xl border p-3 whitespace-pre-wrap; background: var(--card); border-color: var(--line) }
   .bubble.user { @apply self-end; background: var(--pri); color: var(--on) }
   .chip { @apply flex min-h-11 items-center gap-2 rounded-full px-4 text-sm; background: var(--mint) }
+  [data-sonner-toaster] { --toast-background: var(--card); --toast-text: var(--fg); --toast-border: var(--line) }
+  [data-sonner-toaster] .savora-toast { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px color-mix(in srgb, var(--fg) 12%, transparent) }
+  [data-sonner-toaster] .savora-toast-description { color: var(--mut) }
+  [data-sonner-toaster] [data-action] { background: var(--pri); color: var(--on) }
+  [data-sonner-toaster] [data-close-button] { background: var(--card); color: var(--fg); border-color: var(--line) }
   dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-3xl p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms ease-out, transform 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete }
   dialog[open] { opacity: 1; transform: none }
   @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }

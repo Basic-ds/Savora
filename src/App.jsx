@@ -17,7 +17,8 @@ export default function App() {
     } catch { /* menggunakan preferensi sistem */ }
     return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   })
-  const dialog = useRef(null)
+  const dialog = useRef(null), latest = useRef(s)
+  latest.current = s
   // null berarti hapus semua dan kembali ke data contoh
   const setS = next => { if (next === null) { setState(seed()); setOpen(false); setChat([]); toast('Data contoh dikembalikan.') } else setState(next) }
   useEffect(() => store(s), [s])
@@ -39,9 +40,18 @@ export default function App() {
         <button className="avatar" aria-label="Buka profil" onClick={() => setOpen(true)}><UserRound aria-hidden="true" /></button>
       </div>
     </header>
-    <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} /></main>
+    <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} /></main>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Profile">{open && <Profile s={s} setS={setS} close={() => setOpen(false)} />}</dialog>
     <nav aria-label="Menu utama">{Object.entries(ICONS).map(([name, I]) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}><span className="navicon"><I size={20} aria-hidden="true" /></span>{name === 'AI' ? 'AI Assistant' : name}</button>)}</nav>
-    <Toaster position="bottom-center" offset={{ bottom: 88 }} mobileOffset={{ bottom: 88 }} />
+    <Toaster
+      theme={theme}
+      position="bottom-center"
+      offset={{ bottom: 88 }}
+      mobileOffset={{ bottom: 88 }}
+      toastOptions={{
+        className: 'savora-toast',
+        descriptionClassName: 'savora-toast-description',
+      }}
+    />
   </>
 }

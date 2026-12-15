@@ -42,7 +42,8 @@ createServer(async (req, res) => {
     if (!key || hits.length >= 20) return send(503, { error: key ? 'terlalu sering' : 'tanpa API key' })
     hits.push(Date.now())
     const out = await run(history, state, callLLM, earlier)
-    cache.set(id, out)
+    // jawaban berisi usulan tidak di-cache: id usulan sekali pakai dan harus selalu divalidasi ulang terhadap data terbaru
+    if (!out.proposals?.length) cache.set(id, out)
     send(200, out)
   } catch (e) { console.error(e.message); send(502, { error: 'gagal' }) }
 }).listen(8787, '127.0.0.1', () => console.log(`API di :8787, LLM ${key ? model : 'nonaktif (isi GEMINI_API_KEY)'}`))

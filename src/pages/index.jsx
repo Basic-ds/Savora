@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight, ChartPie, Target, Lightbulb, History, Upload, ShieldCheck } from 'lucide-react'
+import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight, ChartPie, Target, Lightbulb, History, Upload, ShieldCheck, CalendarClock } from 'lucide-react'
 import { offline, direct, actions } from '../lib/tools.js'
+import { check, apply } from '../lib/edits.js'
+import { record, revert } from '../lib/undo.js'
+import { ProposalCard } from '../components/ProposalCard.jsx'
 import { CATS, COLORS, ago, rp, toNum, total, status, parseCSV, flow } from '../lib/data.js'
 import { Card, Money, Field, Bar, Row, pct, CAT_ICON } from '../components/index.jsx'
 
@@ -69,32 +72,72 @@ export function Activity({ s, setS, sub, setSub }) {
     </Card>}</div></>
 }
 
-export function Assistant({ s, chat, setChat, go }) {
+export function Assistant({ s, setS, getS, chat, setChat, go }) {
   const [busy, setBusy] = useState(false)
+  const decided = useRef(new Set())
+  // state terbaru dari ref: validasi terhadap data terkini, bukan cuplikan saat kartu dibuat
+  const stateRef = useRef(s)
+  stateRef.current = s
+  const patchProposal = (proposalId, patch) =>
+    setChat(prev => prev.map(m => ({ ...m, proposals: m.proposals?.map(p => (p.id === proposalId ? { ...p, ...patch } : p)) })))
+  const commit = state => { stateRef.current = state; setS(state) }
+  const undo = (id, rec) => {
+    const r = revert(getS(), rec) // getS: data terbaru, juga saat toast ditekan dari halaman lain
+    if (!r.ok) return toast.error('Data ini sudah diubah lagi, jadi tidak bisa diurungkan.')
+    commit(r.state)
+    patchProposal(id, { status: 'diurungkan', record: undefined })
+    toast('Perubahan diurungkan.')
+  }
+  const approve = proposal => {
+    if (decided.current.has(proposal.id)) return // jangan terapkan dua kali
+    decided.current.add(proposal.id)
+    const prev = stateRef.current
+    if (!check(prev, proposal).ok) {
+      patchProposal(proposal.id, { status: 'batal' })
+      return toast.error('Data sudah berubah sejak usulan dibuat. Usulan dibatalkan, periksa lagi datamu.')
+    }
+    const next = apply(prev, proposal).state, rec = record(prev, next)
+    commit(next)
+    patchProposal(proposal.id, { status: 'disetujui', record: rec })
+    toast('Perubahan diterapkan.', { duration: 6000, action: { label: 'Urungkan', onClick: () => undo(proposal.id, rec) } })
+  }
+  const reject = proposal => { if (decided.current.has(proposal.id)) return; decided.current.add(proposal.id); patchProposal(proposal.id, { status: 'ditolak' }) }
   const send = async text => {
     if (!text.trim() || busy) return
     const history = [...chat, { role: 'user', content: text.trim() }]
     setChat(history); setBusy(true)
-    let out = direct(text, s)
+    const pending = chat.at(-1)?.proposals?.some(p => p.status === 'menunggu')
+    let out = pending && /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(text.trim()) ? { reply: 'Tekan Setujui pada kartu di atas untuk menerapkan.' } : direct(text, s)
     if (!out) try {
-      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: history.slice(-30).map(({ role, content }) => ({ role, content })), state: s }) })
+      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: history.slice(-30).map(({ role, content }) => ({ role, content })), state: { ...s, today: ago(0) } }) })
       if (!r.ok) throw new Error()
       out = await r.json()
     } catch { out = { ...offline(text, s), offline: true } }
-    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: out.offline, cached: out.cached }]); setBusy(false)
+    // cuplikan before/after diambil sekarang: setelah diterapkan, check() terhadap
+    // data baru akan menampilkan nilai yang sudah berubah sebagai "sebelum"
+    const proposals = (out.proposals || []).map(p => {
+      const v = check(s, p)
+      return v.ok ? { ...p, before: v.before, after: v.after, status: 'menunggu' } : { ...p, before: '', after: '', status: 'batal', error: v.error }
+    })
+    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: out.offline, cached: out.cached, proposals }]); setBusy(false)
   }
   return <>
     <div className="flex items-start justify-between"><h1>Savora AI</h1>{chat.length > 0 && <button className="chip" disabled={busy} onClick={() => setChat([])}>Hapus chat</button>}</div>
     <div className="flex flex-col gap-3" aria-live="polite">
-      {!chat.length && <Card title="Halo, aku Savi" icon={Sparkles}>Aku bisa mengecek datamu dan menjawab. Aku belum bisa mengubah apa pun. Pakai data contoh, karena paket gratis Gemini memakai isi percakapan.</Card>}
+      {!chat.length && <Card title="Halo, aku Savi" icon={Sparkles}>Aku bisa mengecek datamu dan menjawab. Aku juga bisa mengusulkan perubahan data (mis. &quot;catat makan 15 ribu&quot;), tetapi data baru berubah setelah kamu menekan Setujui pada kartu usulannya. Pakai data contoh, karena paket gratis Gemini memakai isi percakapan.</Card>}
       {chat.map((m, i) => <div key={i} className={'bubble enter ' + m.role}>
-        {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.content}
+        {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.role === 'assistant' ? m.content.split('\n').filter(Boolean).map((l, j) => { const [, head, rest] = l.match(/^(Analisis:|Saran:)?\s*(.*)$/); return <p key={j} className={head ? 'mt-2' : ''}>{head && <b className="block">{head.slice(0, -1)}</b>}{rest}</p> }) : m.content}
         {m.offline && <div className="muted">Mode tanpa LLM</div>}{m.cached && <div className="muted">Dari jawaban sebelumnya</div>}
+        {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} status={p.status} onApprove={approve} onReject={reject} onUndo={p => undo(p.id, p.record)} />)}
         {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.tab} className="chip" onClick={() => go(a.tab)}>{a.label}</button>)}</div>}</div>)}
       {busy && <div className="muted">Savi sedang mengecek…</div>}
     </div>
     <div className="my-3 flex flex-wrap gap-2">{[[Wallet, 'Cukupkah uangku?'], [ShoppingBag, 'Mau beli sepatu 300 ribu'], [TrendingUp, 'Apa pola belanjaku?']].map(([I, q]) => <button key={q} className="chip" onClick={() => send(q)}><I size={16} />{q}</button>)}</div>
-    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
+    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
+    <div className="grid-cards mt-4">
+      <Card title="Allowance Survival Planner" icon={CalendarClock} className="mint">{status(s).late ? 'Perbarui tanggal uang saku di Profile dulu.' : `Belanja maksimal ${rp(status(s).limit)} per hari agar cukup ${status(s).days} hari.`}</Card>
+      <Card title="Pola belanja" icon={ChartPie} className="mint">{insight(s)}</Card>
+    </div>
   </>
 }
 
@@ -132,5 +175,6 @@ export function Profile({ s, setS, close }) {
       <Field label="Nama" name="name" defaultValue={s.name} /><Money label="Uang bulanan" name="monthly" value={s.monthly} /><Money label="Saldo sekarang" name="saldo" value={s.saldo} />
       <Field label="Uang saku berikutnya" name="next" type="date" defaultValue={s.next} /><Money label="Tagihan belum dibayar" name="bills" value={s.bills} /><Money label="Sisihan tabungan periode ini" name="set" value={s.set} />
       {error && <p className="neg" role="alert">{error}</p>}<button className="btn primary">Simpan</button></form>
+    <Card icon={Wallet} title="E-wallet"><p className="muted">DANA belum tersambung. Gunakan import CSV di Activity.</p></Card>
     <Card icon={ShieldCheck} title="Privasi"><p className="muted">Data hanya tersimpan di browser ini.</p><button className="btn" onClick={() => armed ? setS(null) : setArmed(true)}>{armed ? 'Ketuk lagi untuk menghapus' : 'Hapus dan kembalikan data contoh'}</button></Card></>
 }
