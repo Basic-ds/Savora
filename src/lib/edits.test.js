@@ -83,3 +83,9 @@ test('check reset invalid type', () => {
   const r = check(s, p)
   assert.equal(r.ok, false)
 })
+
+test('usulan tanpa perubahan ditolak, tidak jadi kartu kosong', async () => {
+  const { seed } = await import('./data.js'), s = seed()
+  assert.equal(check(s, { id: '1', type: 'goal.set', payload: { name: s.goal.name, target: s.goal.target, have: s.goal.have } }).ok, false)
+  assert.equal(check(s, { id: '2', type: 'goal.set', payload: { target: 2000000 } }).ok, true)
+})

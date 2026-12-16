@@ -29,7 +29,7 @@ export function Money({ label, name, value = '' }) {
     </label>
   )
 }
-export const Field = ({ label, ...props }) => <label className="field">{label}<input {...props} /></label>
+export const Field = ({ label, ...props }) => <label className="field">{label}<input autoComplete="off" {...props} /></label>
 export const Bar = ({ value, max, color, label }) => {
   const ratio = max > 0 ? value / max : 0
   return (

@@ -6,6 +6,8 @@ test('tenggat', () => {
   assert.equal(goalDue('update target tabungan jadi 2 juta', T, due, '2025-12-31'), undefined)
   assert.equal(goalDue('sisihkan 150 ribu per bulan', T, due, '2027-01-01'), undefined)
   assert.equal(goalDue('target tercapai dlm 1 tahun', T, due, 'x'), '2027-12-29')
+  assert.equal(goalDue('target tabungan agar lunas dlm 1 thn', T, due), '2027-12-29')
+  assert.equal(goalDue('lunas 6 bln lagi', T, due), '2027-06-29')
   assert.equal(goalDue('tenggatnya juni 2027', T, due), '2027-06-29')
   assert.equal(goalDue('tenggat 31 desember', T, due, '2025-12-31'), undefined)
 })

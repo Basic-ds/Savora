@@ -22,6 +22,13 @@ const rupiah = (v, min) => {
 }
 
 export function check(s, p) {
+  const r = checkType(s, p)
+  // usulan yang tidak mengubah apa pun tidak boleh jadi kartu kosong
+  if (r.ok && ['goal.set', 'profile.set', 'budget.set'].includes(p.type) && r.before === r.after) return { ok: false, error: 'tidak ada yang berubah dari data saat ini' }
+  return r
+}
+
+function checkType(s, p) {
   if (!p || !p.type) return { ok: false, error: 'type wajib ada' }
   const pl = p.payload || {}
   switch (p.type) {

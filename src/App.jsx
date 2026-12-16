@@ -43,15 +43,6 @@ export default function App() {
     <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} /></main>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Profile">{open && <Profile s={s} setS={setS} close={() => setOpen(false)} />}</dialog>
     <nav aria-label="Menu utama">{Object.entries(ICONS).map(([name, I]) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}><span className="navicon"><I size={20} aria-hidden="true" /></span>{name === 'AI' ? 'AI Assistant' : name}</button>)}</nav>
-    <Toaster
-      theme={theme}
-      position="bottom-center"
-      offset={{ bottom: 88 }}
-      mobileOffset={{ bottom: 88 }}
-      toastOptions={{
-        className: 'savora-toast',
-        descriptionClassName: 'savora-toast-description',
-      }}
-    />
+    <Toaster position="bottom-center" offset={{ bottom: 88 }} mobileOffset={{ bottom: 88 }} />
   </>
 }

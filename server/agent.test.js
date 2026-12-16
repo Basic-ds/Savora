@@ -54,14 +54,8 @@ test('usulan ke-4 ditolak (maksimal 3)', async () => {
   const mk = id => ({ id, type: 'function', function: { name: 'usul_transaksi', arguments: args } })
   let n = 0
   const out = await run([{ role: 'user', content: 'catat empat kali' }], seed(), async ({ messages }) => {
-    if (n++ === 0) return { tool_calls: [mk('1')] }
-    if (n === 2) return { tool_calls: [mk('2')] }
-    if (n === 3) return { tool_calls: [mk('3')] }
-    if (n === 4) {
-      assert.equal(JSON.parse(messages.at(-1).content).pesan !== undefined, true)
-      return { tool_calls: [mk('4')] }
-    }
-    assert.match(messages.at(-1).content, /maksimal 3 usulan/)
+    if (!n++) return { tool_calls: ['1', '2', '3', '4'].map(mk) }
+    assert.match(messages.at(-1).content, /maksimal 3 usulan/) // usulan ke-4 dikembalikan sebagai error
     return { content: 'tiga usulan' }
   })
   assert.equal(out.proposals?.length, 3)
@@ -72,4 +66,52 @@ test('percakapan screenshot: rekomendasi lalu update', async () => {
   const out = await run([{ role: 'user', content: 'rekomendasi sisihan agar target tercapai dlm 1 tahun' }, { role: 'assistant', content: 'saran' }, { role: 'user', content: 'update' }], state, async () => n++ ? { content: 'ok' } : call)
   assert.deepEqual(out.proposals.map(p => p.type), ['goal.set', 'profile.set'])
   assert.ok(out.proposals[0].payload.due > ago(-300))
+})
+test('perintah jelas tanpa AI, yang meragukan ke AI', async () => {
+  const { direct } = await import('../src/lib/tools.js')
+  const s = seed()
+  assert.deepEqual(direct('catat makan 15 ribu', s).proposals[0].payload, { amt: 15000, type: 'keluar', cat: 'Makan', note: 'makan', d: ago(0) })
+  assert.equal(direct('anggaran makan jadi 700 ribu', s).proposals[0].payload.amt, 700000)
+  for (const q of ['catat makan', 'catat makan dan ojek 30 ribu', 'catat sepatu 300 ribu', 'jangan catat makan 15 ribu']) assert.equal(direct(q, s), null, q)
+})
+test('usulan cukup satu panggilan AI, alat ubah hanya saat perlu', async () => {
+  let n = 0, seen
+  const call = { tool_calls: [{ id: '1', function: { name: 'usul_anggaran', arguments: '{"cat":"Makan","amt":700000}' } }] }
+  const out = await run([{ role: 'user', content: 'naikkan anggaran makan' }], seed(), async () => (n++, call))
+  assert.deepEqual([n, out.proposals.length], [1, 1])
+  await run([{ role: 'user', content: 'kenapa boros' }], seed(), async ({ tools }) => (seen = tools.length, { content: 'x' }))
+  assert.equal(seen, 3) // transaksi, simulasi_beli, analisis_keputusan
+})
+test('pertanyaan keputusan: satu alat, lalu AI menjelaskan; kartu usulan tidak otomatis', async () => {
+  let n = 0
+  const call = { tool_calls: [{ id: '1', function: { name: 'analisis_keputusan', arguments: '{"jenis":"tabung","jumlah":300000}' } }] }
+  const out = await run([{ role: 'user', content: 'mungkinkah jika menabung 300 ribu/bulan' }], { ...seed(), today: ago(0) }, async ({ messages }) => {
+    if (!n++) return call
+    assert.match(messages.at(-1).content, /kesimpulan/)
+    return { content: 'Analisis: bisa.' }
+  })
+  assert.deepEqual([n, out.decision.jenis, out.proposals], [2, 'tabung', undefined])
+})
+test('rencana sudah sesuai: tanpa kartu, tanpa memanggil AI lagi', async () => {
+  const state = { ...seed(), today: ago(0) }, call = { tool_calls: [{ id: '1', function: { name: 'rencana_tabungan', arguments: '{}' } }] }
+  const ask = q => run([{ role: 'user', content: q }], state, async () => call)
+  const first = await ask('set tabungan/bulan agar lunas dlm 15 bulan')
+  const applied = { ...state, set: first.proposals.find(p => p.type === 'profile.set').payload.set, goal: { ...state.goal, due: first.proposals.find(p => p.type === 'goal.set').payload.due } }
+  let n = 0
+  const again = await run([{ role: 'user', content: 'set tabungan/bulan agar lunas dlm 15 bulan' }], applied, async () => (n++, call))
+  assert.deepEqual([n, again.proposals, /sudah sesuai/.test(again.reply)], [1, undefined, true])
+})
+test('AI yang menyebut kartu tanpa usulan diberi catatan', async () => {
+  const out = await run([{ role: 'user', content: 'ringkas keuanganku' }], seed(), async () => ({ content: 'Analisis: ok.\nSaran: Periksa kartunya.' }))
+  assert.match(out.reply, /Belum ada usulan/)
+})
+test('tabung: sisa target dikirim sebagai nominal per bulan ditolak', async () => {
+  let n = 0
+  const bad = { tool_calls: [{ id: '1', function: { name: 'analisis_keputusan', arguments: '{"jenis":"tabung","jumlah":2800000}' } }] }
+  const out = await run([{ role: 'user', content: 'tabung agar lunas 6 bulan' }], { ...seed(), today: ago(0) }, async ({ messages }) => {
+    if (!n++) return bad
+    assert.match(messages.at(-1).content, /isi bulan/)
+    return { content: 'ok' }
+  })
+  assert.equal(out.decision, undefined)
 })

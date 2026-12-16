@@ -2,19 +2,22 @@ import { createServer } from 'node:http'
 import { run, context } from './agent.js'
 import * as cache from './cache.js'
 try { process.loadEnvFile() } catch { /* tanpa .env */ }
-const { GEMINI_API_KEY: key, LLM_MODEL: model = 'gemini-3.8-flash', LLM_BASE_URL: base = 'https://generativelanguage.googleapis.com/v1beta/openai' } = process.env
+const { GEMINI_API_KEY: key, LLM_MODEL: model = 'gemini-3.5-flash-lite', LLM_BASE_URL: base = 'https://generativelanguage.googleapis.com/v1beta/openai' } = process.env
 let hits = [] // shortcut: batas global 20 per menit; pakai batas per pengguna kalau sudah ada login
-const models = [...new Set([model, process.env.LLM_FALLBACK || 'gemini-3.5-flash-lite'])]
+const models = [...new Set([model, process.env.LLM_FALLBACK || 'gemini-3.8-flash'])]
 async function callLLM(body) {
   let error
   // model penuh, kuota habis, atau timeout: coba model cadangan sekali
   for (const m of models) {
+    const started = Date.now()
     try {
-      const r = await fetch(`${base}/chat/completions`, { method: 'POST', signal: AbortSignal.timeout(15000),
-        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: m, reasoning_effort: 'low', ...body }) })
+      const r = await fetch(`${base}/chat/completions`, {
+        method: 'POST', signal: AbortSignal.timeout(8000),
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: m, reasoning_effort: 'medium', ...body })
+      })
       if (r.ok) {
         const data = await r.json()
-        console.log(`${m}: ${data.usage?.total_tokens ?? '?'} token`)
+        console.log(`${m}: ${data.usage?.total_tokens ?? '?'} token, ${Date.now() - started} ms`)
         return data.choices[0].message
       }
       error = new Error(`LLM ${r.status}: ${await r.text()}`)

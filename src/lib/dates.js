@@ -21,11 +21,11 @@ export function goalDue(text, today, oldDue, guess) {
   const valid = d => /^\d{4}-\d\d-\d\d$/.test(d || '') && d > today ? d : undefined
   if (EXPLICIT.test(text)) return valid(guess)
   const t = utc(today), day = utc(oldDue).getUTCDate()
-  const span = text.match(/(\d+|\bse|\bsatu\s)\s*(tahun|bulan|minggu|hari)\b(?!\s*(lalu|sekali))/i)
+  const span = text.match(/(\d+|\bse|\bsatu\s)\s*(tahun|thn|th|bulan|bln|minggu|mgg|hari|hr)\b(?!\s*(lalu|sekali))/i)
   if (span) {
-    const n = Number(span[1]) || 1, unit = span[2].toLowerCase()
-    if (unit === 'minggu' || unit === 'hari') return addDays(today, n * (unit === 'minggu' ? 7 : 1))
-    const first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n * (unit === 'tahun' ? 12 : 1), 1))
+    const n = Number(span[1]) || 1, unit = span[2].toLowerCase()[0] // t(ahun/hn), b(ulan/ln), m(inggu/gg), h(ari/r)
+    if (unit === 'm' || unit === 'h') return addDays(today, n * (unit === 'm' ? 7 : 1))
+    const first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n * (unit === 't' ? 12 : 1), 1))
     return withDay(first.getUTCFullYear(), first.getUTCMonth(), day)
   }
   const named = text.match(new RegExp(`\\b(${M})\\b(\\s+(\\d{4}))?`, 'i'))

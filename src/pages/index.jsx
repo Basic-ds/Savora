@@ -4,6 +4,7 @@ import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight,
 import { offline, direct, actions } from '../lib/tools.js'
 import { check, apply } from '../lib/edits.js'
 import { record, revert } from '../lib/undo.js'
+import { DecisionCard } from '../components/DecisionCard.jsx'
 import { ProposalCard } from '../components/ProposalCard.jsx'
 import { CATS, COLORS, ago, rp, toNum, total, status, parseCSV, flow } from '../lib/data.js'
 import { Card, Money, Field, Bar, Row, pct, CAT_ICON } from '../components/index.jsx'
@@ -101,6 +102,13 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
     patchProposal(proposal.id, { status: 'disetujui', record: rec })
     toast('Perubahan diterapkan.', { duration: 6000, action: { label: 'Urungkan', onClick: () => undo(proposal.id, rec) } })
   }
+  const choose = (mi, oi) => {
+    const o = chat[mi].decision.options[oi]
+    if (!o?.proposal || o.picked) return
+    const p = { id: crypto.randomUUID(), ...o.proposal }, v = check(s, p)
+    const card = v.ok ? { ...p, before: v.before, after: v.after, status: 'menunggu' } : { ...p, status: 'batal', error: v.error }
+    setChat(prev => prev.map((m, i) => i !== mi ? m : { ...m, proposals: [...(m.proposals || []), card], decision: { ...m.decision, options: m.decision.options.map((x, k) => k === oi ? { ...x, picked: true } : x) } }))
+  }
   const reject = proposal => { if (decided.current.has(proposal.id)) return; decided.current.add(proposal.id); patchProposal(proposal.id, { status: 'ditolak' }) }
   const send = async text => {
     if (!text.trim() || busy) return
@@ -109,7 +117,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
     const pending = chat.at(-1)?.proposals?.some(p => p.status === 'menunggu')
     let out = pending && /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(text.trim()) ? { reply: 'Tekan Setujui pada kartu di atas untuk menerapkan.' } : direct(text, s)
     if (!out) try {
-      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: history.slice(-30).map(({ role, content }) => ({ role, content })), state: { ...s, today: ago(0) } }) })
+      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: history.slice(-30).map(({ role, content }) => ({ role, content })), state: { ...s, today: ago(0), tx: s.tx.filter(t => t.d > ago(90)) } }) })
       if (!r.ok) throw new Error()
       out = await r.json()
     } catch { out = { ...offline(text, s), offline: true } }
@@ -119,7 +127,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
       const v = check(s, p)
       return v.ok ? { ...p, before: v.before, after: v.after, status: 'menunggu' } : { ...p, before: '', after: '', status: 'batal', error: v.error }
     })
-    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: out.offline, cached: out.cached, proposals }]); setBusy(false)
+    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, offline: out.offline, cached: out.cached, proposals, decision: out.decision }]); setBusy(false)
   }
   return <>
     <div className="flex items-start justify-between"><h1>Savora AI</h1>{chat.length > 0 && <button className="chip" disabled={busy} onClick={() => setChat([])}>Hapus chat</button>}</div>
@@ -128,12 +136,13 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
       {chat.map((m, i) => <div key={i} className={'bubble enter ' + m.role}>
         {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.role === 'assistant' ? m.content.split('\n').filter(Boolean).map((l, j) => { const [, head, rest] = l.match(/^(Analisis:|Saran:)?\s*(.*)$/); return <p key={j} className={head ? 'mt-2' : ''}>{head && <b className="block">{head.slice(0, -1)}</b>}{rest}</p> }) : m.content}
         {m.offline && <div className="muted">Mode tanpa LLM</div>}{m.cached && <div className="muted">Dari jawaban sebelumnya</div>}
+        {m.decision && <DecisionCard decision={m.decision} onPick={oi => choose(i, oi)} />}
         {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} status={p.status} onApprove={approve} onReject={reject} onUndo={p => undo(p.id, p.record)} />)}
         {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.tab} className="chip" onClick={() => go(a.tab)}>{a.label}</button>)}</div>}</div>)}
       {busy && <div className="muted">Savi sedang mengecek…</div>}
     </div>
     <div className="my-3 flex flex-wrap gap-2">{[[Wallet, 'Cukupkah uangku?'], [ShoppingBag, 'Mau beli sepatu 300 ribu'], [TrendingUp, 'Apa pola belanjaku?']].map(([I, q]) => <button key={q} className="chip" onClick={() => send(q)}><I size={16} />{q}</button>)}</div>
-    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
+    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" autoComplete="off" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
     <div className="grid-cards mt-4">
       <Card title="Allowance Survival Planner" icon={CalendarClock} className="mint">{status(s).late ? 'Perbarui tanggal uang saku di Profile dulu.' : `Belanja maksimal ${rp(status(s).limit)} per hari agar cukup ${status(s).days} hari.`}</Card>
       <Card title="Pola belanja" icon={ChartPie} className="mint">{insight(s)}</Card>

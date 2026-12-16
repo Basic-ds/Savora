@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { ago } from '../src/lib/data.js'
-const store = new Map() // shortcut: di memori, hilang saat server restart
+const FILE = new URL('../.cache.json', import.meta.url)
+let saved = []
+try { saved = JSON.parse(readFileSync(FILE, 'utf8')) } catch { /* belum ada cache */ }
+const store = new Map(saved)
 export const normalize = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
 // pertanyaan lanjutan bergantung pada obrolan sebelumnya, jadi tidak di-cache
 // Jangan cache jawaban yang berisi proposals atau diawali kata perintah usul
@@ -17,4 +21,5 @@ export function set(k, v) {
   if (!k) return
   if (store.size >= 100) store.delete(store.keys().next().value)
   store.set(k, v)
+  try { writeFileSync(FILE, JSON.stringify([...store])) } catch { /* cache tetap di memori */ }
 }
