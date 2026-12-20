@@ -1,6 +1,6 @@
 @import "tailwindcss";
-:root { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --line:#E1EAE5; color-scheme: light }
-:root[data-theme="dark"] { --bg:#121A17; --card:#1B2622; --fg:#EAF3EF; --mut:#A7BAB2; --pri:#6FD0AE; --on:#10201A; --mint:#21382F; --neg:#F0A29D; --line:#2D3D36; color-scheme: dark }
+:root { --bg:#F7FAF8; --card:#fff; --fg:#202B27; --mut:#56655F; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --ok:#27725A; --warn:#926300; --stop:#A8433D; --line:#E1EAE5; color-scheme: light }
+:root[data-theme="dark"] { --bg:#121A17; --card:#1B2622; --fg:#EAF3EF; --mut:#A7BAB2; --pri:#6FD0AE; --on:#10201A; --mint:#21382F; --neg:#F0A29D; --ok:#8BD6B5; --warn:#F4C66A; --stop:#F0A29D; --line:#2D3D36; color-scheme: dark }
 @layer base {
   html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
   body { background: var(--bg); color: var(--fg); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums }
@@ -64,3 +64,6 @@
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] { background: var(--mint); color: var(--fg); border: 1px solid var(--pri); border-radius: 16px; font-family: inherit }
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type="error"] { border-color: var(--neg) }
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] { background: var(--pri); color: var(--on); border-radius: 10px; height: 36px; padding: 0 14px; font-weight: 600 }
+
+.sync { display: grid; place-items: center; width: 32px; color: #BFE3D4 }
+.scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: #0008 }

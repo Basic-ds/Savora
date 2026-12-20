@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert'
-import { seed, ago } from './data.js'
+import { seed, ago, balance } from './data.js'
 import { check, apply } from './edits.js'
 
 test('check tx.add valid - should pass basic validation', () => {
@@ -59,7 +59,7 @@ test('apply tx.add changes saldo correctly', () => {
   const p = { id: '1', type: 'tx.add', payload: { amt: 15000, type: 'keluar', cat: 'Makan', note: 'kantin', d: ago(0) } }
   const r = apply(s, p)
   // 850000 - 15000 = 835000
-  assert.equal(r.state.saldo, 835000)
+  assert.equal(balance(r.state), 835000)
 })
 
 test('apply tx.add undo restores saldo', () => {
@@ -67,7 +67,7 @@ test('apply tx.add undo restores saldo', () => {
   const p = { id: '1', type: 'tx.add', payload: { amt: 15000, type: 'keluar', cat: 'Makan', note: 'kantin', d: ago(0) } }
   const r = apply(s, p)
   // undo should restore to 850000
-  assert.equal(r.undo(r.state).saldo, 850000)
+  assert.equal(balance(r.undo(r.state)), 850000)
 })
 
 test('check tx.delete invalid id for delete', () => {

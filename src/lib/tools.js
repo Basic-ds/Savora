@@ -1,4 +1,4 @@
-import { ago, CATS, total, status, mood, rp } from './data.js'
+import { ago, CATS, total, status, mood, rp, balance } from './data.js'
 import { txDate, goalDue } from './dates.js'
 import { simulate } from './decide.js'
 // alat BACA saja; semua angka dihitung di sini, bukan oleh LLM
@@ -7,7 +7,7 @@ const dayCtx = (s, ctx) => ({ text: ctx?.text || '', today: ctx?.today || s.toda
 const newId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `prop_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`)
 export const TOOLS = {
   ringkasan: { label: 'Mengecek saldo dan anggaran', description: 'Ringkasan keuangan.', props: {},
-    run: s => { const n = status(s); return { saldo: rp(s.saldo), batas_harian: rp(n.limit), terpakai_hari_ini: rp(n.spent), sisa_hari: n.days, kekurangan: rp(n.short), kondisi: mood(s),
+    run: s => { const n = status(s); return { saldo: rp(balance(s)), batas_harian: rp(n.limit), terpakai_hari_ini: rp(n.spent), sisa_hari: n.days, kekurangan: rp(n.short), kondisi: mood(s),
       anggaran: CATS.map(c => ({ kategori: c, terpakai: rp(total(s, 'keluar', 30, c)), batas: rp(s.budget[c]) })), target: { nama: s.goal.name, terkumpul: rp(s.goal.have), total: rp(s.goal.target) } } } },
   transaksi: { label: 'Membaca riwayat transaksi', description: '20 transaksi terbaru beserta id; saring kategori atau cari kata.', props: { kategori: { type: 'string', enum: CATS }, cari: { type: 'string' } },
     run: (s, { kategori, cari } = {}) => {

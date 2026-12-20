@@ -14,17 +14,22 @@ export const words = n => {
   return (q * u !== x ? 'sekitar ' : '') + (n < 0 ? 'minus ' : '') + q.toLocaleString('id-ID') + ' ' + w
 }
 const tx = (n, amt, cat, note, type = 'keluar') => ({ id: crypto.randomUUID(), d: ago(n), amt, cat, note, type })
-export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldo: 850000, next: ago(-14), bills: 150000, set: 100000,
+export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), bills: 150000, set: 100000,
   goal: { name: 'Laptop bekas', target: 3000000, have: 200000, due: ago(-168) },
   budget: { Makan: 600000, Transport: 200000, Kuliah: 150000, Hiburan: 150000, Lainnya: 100000 },
   tx: [tx(0, 18000, 'Makan', 'Nasi ayam'), tx(1, 135000, 'Hiburan', 'Nonton dan kopi'), tx(2, 22000, 'Transport', 'Ojek'), tx(3, 25000, 'Makan', 'Makan siang'), tx(9, 20000, 'Makan', 'Warteg'), tx(12, 1500000, 'Lainnya', 'Uang saku', 'masuk')] })
-export const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || seed() } catch { return seed() } }
+// data lama menyimpan saldo langsung; sekarang saldo = saldo dasar + transaksi yang dibuat sesudahnya
+// nama tampilan: bebas dan boleh sama dengan orang lain, maksimal 20 karakter
+export const NAME_MAX = 20
+export const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() || 'Mahasiswa'
+export const migrate = s => { if (!s.saldoBase) { s.saldoBase = { amount: Number(s.saldo) || 0, at: new Date().toISOString() }; delete s.saldo } return s }
+export const load = () => { try { return migrate(JSON.parse(localStorage.getItem(KEY)) || seed()) } catch { return seed() } }
 export const store = s => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* penyimpanan diblokir */ } }
 export const total = (s, type, days, cat, skip = 0) => s.tx.filter(t => t.type === type && (!cat || t.cat === cat) && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
 export function status(s) {
   const spent = s.tx.filter(t => t.d === ago(0) && t.type === 'keluar' && !t.imp).reduce((a, t) => a + t.amt, 0)
   const diff = Math.round((new Date(s.next) - new Date(ago(0))) / DAY), days = Math.max(1, diff)
-  const free = s.saldo + spent - s.goal.have - s.bills - s.set
+  const free = balance(s) + spent - s.goal.have - s.bills - s.set
   return { spent, days, free, late: !(diff > 0), limit: Math.max(0, Math.floor(free / days)), short: Math.max(0, -free) }
 }
 export function mood(s) {
@@ -32,6 +37,8 @@ export function mood(s) {
   const worst = Math.max(r(n.spent, n.limit), ...CATS.map(c => r(total(s, 'keluar', 30, c), s.budget[c])))
   return n.short || worst > 1 ? 'panik' : worst >= .8 ? 'waspada' : s.goal.target && s.goal.have >= s.goal.target ? 'tercapai' : 'senang'
 }
+// transaksi tanpa waktu buat (data lama) dan transaksi impor tidak mengubah saldo; yang dihapus diabaikan
+export const balance = s => s.saldoBase.amount + s.tx.reduce((sum, t) => sum + (!t.deleted && (t.at || '') >= s.saldoBase.at ? flow(t, 1) : 0), 0)
 export const flow = (t, sign) => t.imp ? 0 : sign * (t.type === 'masuk' ? t.amt : t.type === 'keluar' ? -t.amt : 0)
 // shortcut: kolom tidak boleh berisi koma atau titik koma
 export const parseCSV = text => text.trim().split(/\r?\n/).map(l => {

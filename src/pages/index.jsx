@@ -4,9 +4,10 @@ import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight,
 import { offline, direct, actions } from '../lib/tools.js'
 import { check, apply } from '../lib/edits.js'
 import { record, revert } from '../lib/undo.js'
+import { Account } from '../components/Account.jsx'
 import { DecisionCard } from '../components/DecisionCard.jsx'
 import { ProposalCard } from '../components/ProposalCard.jsx'
-import { CATS, COLORS, ago, rp, toNum, total, status, parseCSV, flow } from '../lib/data.js'
+import { CATS, COLORS, ago, rp, toNum, total, status, parseCSV, flow, balance, cleanName } from '../lib/data.js'
 import { Card, Money, Field, Bar, Row, pct, CAT_ICON } from '../components/index.jsx'
 
 const form = fn => e => { e.preventDefault(); fn(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget) }
@@ -24,7 +25,7 @@ export function Home({ s, go }) {
   return <>
     <h1>Halo, {s.name}</h1>
     <div className="grid-cards">
-      <section className="card hero">Total saldo<div className="big">{rp(s.saldo)}</div>
+      <section className="card hero">Total saldo<div className="big">{rp(balance(s))}</div>
         {n.late ? 'Perbarui tanggal uang saku di Profile.' : <>Aman dibelanjakan hari ini: <b>{rp(n.limit - n.spent)}</b>, {n.days} hari lagi</>}
         {n.short > 0 && <div>Kekurangan {rp(n.short)}</div>}</section>
       <Card title="Arus uang" icon={ArrowLeftRight} color="#3B78B8"><div className="row"><span>Pemasukan 30 hari</span><b>{rp(total(s, 'masuk', 30))}</b></div><div className="row"><span>Pengeluaran 30 hari</span><b className="neg">{rp(total(s, 'keluar', 30))}</b></div></Card>
@@ -38,13 +39,13 @@ export function Home({ s, go }) {
 export function Activity({ s, setS, sub, setSub }) {
   const [cat, setCat] = useState(''), [from, setFrom] = useState(''), [round, setRound] = useState(0)
   const add = form(f => {
-    const t = { id: crypto.randomUUID(), d: ago(0), amt: toNum(f.amt), cat: f.cat, note: f.note.trim(), type: f.type }
+    const t = { id: crypto.randomUUID(), d: ago(0), amt: toNum(f.amt), cat: f.cat, note: f.note.trim(), type: f.type, at: new Date().toISOString() }
     if (!t.amt) return toast.error('Isi nominal lebih dari 0.')
-    setS(p => ({ ...p, saldo: p.saldo + flow(t, 1), tx: [...p.tx, t] })); setRound(r => r + 1); toast('Transaksi tersimpan.')
+    setS(p => ({ ...p, tx: [...p.tx, t] })); setRound(r => r + 1); toast('Transaksi tersimpan.')
   })
   const remove = t => {
-    setS(p => ({ ...p, saldo: p.saldo + flow(t, -1), tx: p.tx.filter(x => x.id !== t.id) }))
-    toast('Transaksi dihapus.', { duration: 6000, action: { label: 'Urungkan', onClick: () => setS(p => ({ ...p, saldo: p.saldo + flow(t, 1), tx: [...p.tx, t] })) } })
+    setS(p => ({ ...p, tx: p.tx.filter(x => x.id !== t.id) }))
+    toast('Transaksi dihapus.', { duration: 6000, action: { label: 'Urungkan', onClick: () => setS(p => ({ ...p, tx: [...p.tx, t] })) } })
   }
   const csv = async e => {
     const input = e.target, file = input.files[0]
@@ -173,15 +174,16 @@ export function Savings({ s, setS }) {
       <Field label="Tenggat" name="due" type="date" defaultValue={g.due} /><button className="btn primary">Simpan target</button></form></>
 }
 
-export function Profile({ s, setS, close }) {
+export function Profile({ s, setS, close, account }) {
   const [error, setError] = useState(''), [armed, setArmed] = useState(false)
   return <>
     <div className="row"><h1>Profile</h1><button className="px-3 text-2xl" aria-label="Tutup profil" onClick={close}>×</button></div>
+    {account && <Account account={account} />}
     <form className="card" onSubmit={form(f => {
       if (!f.next) return setError('Isi tanggal uang saku berikutnya.')
-      setS(p => ({ ...p, name: f.name.trim() || 'Mahasiswa', next: f.next, monthly: toNum(f.monthly), saldo: toNum(f.saldo), bills: toNum(f.bills), set: toNum(f.set) })); close(); toast('Profil tersimpan.')
+      setS(p => ({ ...p, name: cleanName(f.name), next: f.next, monthly: toNum(f.monthly), saldoBase: toNum(f.saldo) === balance(p) ? p.saldoBase : { amount: toNum(f.saldo), at: new Date().toISOString() }, bills: toNum(f.bills), set: toNum(f.set) })); close(); toast('Profil tersimpan.')
     })}>
-      <Field label="Nama" name="name" defaultValue={s.name} /><Money label="Uang bulanan" name="monthly" value={s.monthly} /><Money label="Saldo sekarang" name="saldo" value={s.saldo} />
+      <Field label="Nama tampilan" name="name" defaultValue={s.name} maxLength={20} /><Money label="Uang bulanan" name="monthly" value={s.monthly} /><Money label="Saldo sekarang" name="saldo" value={balance(s)} />
       <Field label="Uang saku berikutnya" name="next" type="date" defaultValue={s.next} /><Money label="Tagihan belum dibayar" name="bills" value={s.bills} /><Money label="Sisihan tabungan periode ini" name="set" value={s.set} />
       {error && <p className="neg" role="alert">{error}</p>}<button className="btn primary">Simpan</button></form>
     <Card icon={Wallet} title="E-wallet"><p className="muted">DANA belum tersambung. Gunakan import CSV di Activity.</p></Card>

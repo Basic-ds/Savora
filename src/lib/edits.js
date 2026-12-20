@@ -1,4 +1,4 @@
-import { CATS, ago, flow, rp, toNum } from './data.js'
+import { CATS, ago, balance, rp, toNum } from './data.js'
 
 // Proposal = { id: string, type: string, payload: object }
 // type: 'tx.add' | 'tx.edit' | 'tx.delete' | 'budget.set' | 'goal.set' | 'profile.set'
@@ -116,7 +116,7 @@ function checkProfileSet(s, p) {
     if (r.err) return { ok: false, error: `${k}: ${r.err}` }
   }
   if (p.next !== undefined && !DATE.test(p.next)) return { ok: false, error: 'tanggal tidak valid' }
-  return { ok: true, ...diffLines(s, p, PROFILE_FIELDS) }
+  return { ok: true, ...diffLines({ ...s, saldo: balance(s) }, p, PROFILE_FIELDS) }
 }
 
 export function apply(s, p) {
@@ -134,16 +134,13 @@ export function apply(s, p) {
 }
 
 function applyTxAdd(s, p) {
-  const tx = { id: newId(), d: p.d || ago(0), amt: toNum(p.amt), type: p.type, cat: p.cat, note: String(p.note || ''), imp: false }
+  const tx = { id: newId(), d: p.d || ago(0), amt: toNum(p.amt), type: p.type, cat: p.cat, note: String(p.note || ''), imp: false, at: new Date().toISOString() }
   s.tx.push(tx)
-  s.saldo = Math.round(s.saldo + flow(tx, 1))
-  const delta = flow(tx, 1)
   return {
     state: s,
     undo: current => {
       const c = clone(current)
       c.tx = c.tx.filter(t => t.id !== tx.id)
-      c.saldo = Math.round(c.saldo - delta)
       return c
     }
   }
@@ -160,14 +157,12 @@ function applyTxEdit(s, p) {
   if (p.patch.note !== undefined) merged.note = String(p.patch.note)
   if (p.patch.d !== undefined) merged.d = p.patch.d
   s.tx[i] = merged
-  s.saldo = Math.round(s.saldo + flow(merged, 1) - flow(old, 1))
   return {
     state: s,
     undo: current => {
       const c = clone(current)
       const j = c.tx.findIndex(t => t.id === p.id)
       if (j === -1) return c
-      c.saldo = Math.round(c.saldo + flow(old, 1) - flow(c.tx[j], 1))
       c.tx[j] = { ...old }
       return c
     }
@@ -178,14 +173,12 @@ function applyTxDelete(s, p) {
   const i = s.tx.findIndex(t => t.id === p.id)
   if (i === -1) return { state: s, undo: c => c }
   const [deleted] = s.tx.splice(i, 1)
-  s.saldo = Math.round(s.saldo - flow(deleted, 1))
   return {
     state: s,
     undo: current => {
       const c = clone(current)
       if (!c.tx.some(t => t.id === deleted.id)) {
         c.tx.splice(Math.min(i, c.tx.length), 0, { ...deleted })
-        c.saldo = Math.round(c.saldo + flow(deleted, 1))
       }
       return c
     }
@@ -208,11 +201,13 @@ function applyGoalSet(s, p) {
 }
 
 function applyProfileSet(s, p) {
-  const old = {}
+  const old = {}, oldBase = s.saldoBase
   for (const [k] of PROFILE_FIELDS) {
+    if (k === 'saldo' || p[k] === undefined) continue
     old[k] = s[k]
-    if (p[k] === undefined) continue
     s[k] = k === 'next' ? p[k] : toNum(p[k])
   }
-  return { state: s, undo: current => { const c = clone(current); for (const [k] of PROFILE_FIELDS) c[k] = old[k]; return c } }
+  // saldo yang diatur menjadi saldo dasar baru; transaksi sebelum saat ini tidak ikut dihitung lagi
+  if (p.saldo !== undefined) s.saldoBase = { amount: toNum(p.saldo), at: new Date().toISOString() }
+  return { state: s, undo: current => { const c = clone(current); Object.assign(c, old); if (p.saldo !== undefined) c.saldoBase = oldBase; return c } }
 }

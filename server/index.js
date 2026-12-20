@@ -40,7 +40,7 @@ createServer(async (req, res) => {
     for await (const chunk of req) { raw += chunk; if (raw.length > 2e5) return send(413, {}) }
     try { body = JSON.parse(raw || '{}') } catch { return send(400, { error: 'permintaan tidak valid' }) }
   }
-  const routes = { 'POST /api/register': () => auth.register(body), 'POST /api/login': () => auth.login(body, ip), 'DELETE /api/account': () => auth.deleteAccount(req) }
+  const routes = { 'DELETE /api/account': () => auth.deleteAccount(req) }
   const route = routes[`${req.method} ${req.url}`]
   if (route) {
     if (!auth) return send(503, { error: 'Login belum dikonfigurasi di server.' })
