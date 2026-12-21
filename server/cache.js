@@ -8,13 +8,14 @@ const store = new Map(saved)
 export const normalize = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
 // pertanyaan lanjutan bergantung pada obrolan sebelumnya, jadi tidak di-cache
 // Jangan cache jawaban yang berisi proposals atau diawali kata perintah usul
-export function cacheKey(history, state) {
+// scope: versi prompt dan pengguna, supaya jawaban lama atau milik orang lain tidak terpakai
+export function cacheKey(history, state, scope = '') {
   const q = normalize(history.at(-1)?.content || '')
   // Jika pesan dimulai dengan kata perintah usul, return null (tidak di-cache)
   const commandKeywords = ['usul', 'catat', 'ubah', 'hapus', 'ganti', 'setujui', 'tolak', 'update', 'terapkan', 'rekomendasi']
   if (commandKeywords.some(k => q.startsWith(k))) return null
   if (q.split(' ').length < 3 || /\b(itu|tadi|tersebut|lagi|kalau|begitu|sebelumnya|yang mana)\b/.test(q)) return null
-  return createHash('sha256').update(JSON.stringify([q, ago(0), state])).digest('hex')
+  return createHash('sha256').update(JSON.stringify([scope, q, ago(0), state])).digest('hex')
 }
 export const get = k => store.get(k)
 export function set(k, v) {

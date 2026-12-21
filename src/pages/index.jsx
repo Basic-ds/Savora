@@ -4,6 +4,7 @@ import { Sparkles, Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight,
 import { offline, direct, actions } from '../lib/tools.js'
 import { check, apply } from '../lib/edits.js'
 import { record, revert } from '../lib/undo.js'
+import { toHistory } from '../lib/history.js'
 import { Account } from '../components/Account.jsx'
 import { DecisionCard } from '../components/DecisionCard.jsx'
 import { ProposalCard } from '../components/ProposalCard.jsx'
@@ -118,7 +119,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
     const pending = chat.at(-1)?.proposals?.some(p => p.status === 'menunggu')
     let out = pending && /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(text.trim()) ? { reply: 'Tekan Setujui pada kartu di atas untuk menerapkan.' } : direct(text, s)
     if (!out) try {
-      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: history.slice(-30).map(({ role, content }) => ({ role, content })), state: { ...s, today: ago(0), tx: s.tx.filter(t => t.d > ago(90)) } }) })
+      const r = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: toHistory(history).slice(-30), state: { ...s, today: ago(0), tx: s.tx.filter(t => t.d > ago(90)) } }) })
       if (!r.ok) throw new Error()
       out = await r.json()
     } catch { out = { ...offline(text, s), offline: true } }

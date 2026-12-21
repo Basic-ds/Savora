@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { run, context } from './agent.js'
+import { run, context, PROMPT_VERSION } from './agent.js'
 import * as cache from './cache.js'
 import { authFromEnv } from './supabase.js'
 try { process.loadEnvFile() } catch { /* tanpa .env */ }
@@ -51,7 +51,7 @@ createServer(async (req, res) => {
   try {
     const { messages, state } = body
     const { history, earlier } = context(messages)
-    const id = cache.cacheKey(history, state), saved = id && cache.get(id)
+    const id = cache.cacheKey(history, state, `${PROMPT_VERSION}:tamu`), saved = id && cache.get(id)
     if (saved) { console.log('cache: 0 token'); return send(200, { ...saved, cached: true }) }
     if (!key || hits.length >= 20) return send(503, { error: key ? 'terlalu sering' : 'tanpa API key' })
     hits.push(Date.now())

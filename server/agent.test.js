@@ -9,7 +9,7 @@ test('agen memakai alat tanpa mengubah data', async () => {
   const out = await run([{ role: 'user', content: 'beli sepatu' }], state, async ({ messages }) => n++ ? (assert.equal(messages.at(-2), call), { content: 'ok' }) : call)
   assert.deepEqual([out.reply, out.steps.length, JSON.stringify(state)], ['ok', 1, before])
 })
-test('maksimal 5 langkah', async () => { let n = 0; await run([], seed(), async () => (n++, { tool_calls: [{ id: 'x', function: { name: 'ringkasan', arguments: '{}' } }] })); assert.equal(n, 5) })
+test('maksimal 5 langkah', async () => { let n = 0; await run([], seed(), async () => (n++, { tool_calls: [{ id: 'x', function: { name: 'ringkasan', arguments: '{}' } }] })); assert.equal(n, 3) })
 test('luar topik ditolak', async () => assert.equal((await run([], seed(), async () => ({ content: 'LUAR_TOPIK' }))).reply, OFF))
 test('jawaban kode tanpa LLM', () => {
   assert.match(direct('mau beli 2 sepatu 300 ribu', seed()).reply, /Analisis:.*\n\nSaran:/s)
