@@ -6,6 +6,7 @@ import { Savi } from './components/index.jsx'
 import { supabase } from './lib/supabase.js'
 import { pull, push } from './lib/cloud.js'
 import { stamp, merge, adopt, isDirty, hasData } from './lib/sync.js'
+import { STATUS } from './components/Account.jsx'
 import { Home, Activity, Assistant, Budget, Savings, Profile } from './pages/index.jsx'
 
 const ICONS = { Home: House, Activity: ReceiptText, AI: Sparkles, Budget: ChartPie }
@@ -27,7 +28,7 @@ export default function App() {
   const rawSet = next => { latest.current = next; setState(next) }
   // setiap perubahan dari pengguna diberi cap waktu agar bisa disinkron; null berarti kembali ke data contoh
   const setS = next => {
-    if (next === null) { setState(p => stamp(p, seed())); setOpen(false); setChat([]); toast('Data contoh dikembalikan.'); return }
+    if (next === null) { setState(p => stamp(p, seed())); setOpen(false); setChat([]); toast('Data contoh dikembalikan'); return }
     setState(prev => stamp(prev, typeof next === 'function' ? next(prev) : next))
   }
   const finish = async (r, flag) => {
@@ -75,12 +76,12 @@ export default function App() {
       const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: display } } })
       return error ? (error.code === 'weak_password' ? 'Password terlalu lemah.' : 'Pendaftaran gagal. Coba lagi.') : ''
     },
-    logout: async () => { await syncNow(); await supabase.auth.signOut(); leave(); toast('Kamu sudah keluar.'); return '' },
+    logout: async () => { await syncNow(); await supabase.auth.signOut(); leave(); toast('Kamu sudah keluar'); return '' },
     remove: async () => {
       const r = await api('/api/account', undefined, session.access_token)
       if (!r.ok) return r.error || 'Gagal menghapus akun.'
       try { localStorage.removeItem('savora-synced-' + session.user.id) } catch { /* abaikan */ }
-      await supabase.auth.signOut(); leave(); toast('Akun dihapus.'); return ''
+      await supabase.auth.signOut(); leave(); toast('Akun dihapus'); return ''
     },
   }
   useEffect(() => {
@@ -115,20 +116,20 @@ export default function App() {
   const Page = PAGES[tab]
   return <>
     <header>
-      <div className="flex items-center gap-3"><Savi mood={mood(s)} /><div><strong className="text-xl">Savora</strong><small className="tagline">Your Money, Your Goals.</small></div></div>
+      <div className="flex items-center gap-3"><Savi mood={mood(s)} /><div><strong className="text-xl">Savora</strong><small className="tagline">Your Money, Your Goals</small></div></div>
       <div className="header-actions">
-        {session && <span className="sync" role="status" aria-label={status}>{status === 'syncing' ? <RefreshCw className="animate-spin" size={18} aria-hidden="true" /> : status === 'idle' ? <Cloud size={18} aria-hidden="true" /> : <CloudOff size={18} aria-hidden="true" />}</span>}
+        {session && <span className="sync" role="status" aria-label={STATUS[status]} title={STATUS[status]}>{status === 'syncing' ? <RefreshCw className="animate-spin" size={18} aria-hidden="true" /> : status === 'idle' ? <Cloud size={18} aria-hidden="true" /> : <CloudOff size={18} aria-hidden="true" />}</span>}
         <button className="avatar theme-toggle" aria-label={`Ganti ke mode ${theme === 'light' ? 'gelap' : 'terang'}`} title={`Mode ${theme === 'light' ? 'gelap' : 'terang'}`} onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')}>
           {theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
         </button>
         <button className="avatar" aria-label="Buka profil" onClick={() => setOpen(true)}><UserRound aria-hidden="true" /></button>
       </div>
     </header>
-    <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} /></main>
+    <main key={tab}><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} /></main>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Profile">{open && <Profile s={s} setS={setS} close={() => setOpen(false)} account={account} />}</dialog>
     <nav aria-label="Menu utama">{Object.entries(ICONS).map(([name, I]) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}><span className="navicon"><I size={20} aria-hidden="true" /></span>{name === 'AI' ? 'AI Assistant' : name}</button>)}</nav>
     {choice && <div className="scrim" role="dialog" aria-modal="true" aria-labelledby="sync-title"><div className="card max-w-sm">
-      <h2 id="sync-title" className="mb-2 font-bold">Data apa yang dipakai?</h2>
+      <h2 id="sync-title" className="mb-2 font-semibold">Data apa yang dipakai?</h2>
       <p className="muted">Akun ini sudah punya data, dan perangkat ini juga punya data sendiri.</p>
       <button className="btn primary mt-3" onClick={() => choose('account')}>Pakai data akun</button>
       <button className="btn mt-2" onClick={() => choose('device')}>Pakai data perangkat ini (menggantikan akun)</button>

@@ -32,7 +32,7 @@ export function ProposalCard({ proposal, status, onApprove, onReject, onUndo }) 
   return (
     <section className="card enter" aria-label={`Usulan: ${TITLES[proposal.type] || proposal.type}`}>
       <div className="row">
-        <h2 className="flex flex-1 items-center gap-2 font-bold">{TITLES[proposal.type] || proposal.type}</h2>
+        <h2 className="flex flex-1 items-center gap-2 font-semibold">{TITLES[proposal.type] || proposal.type}</h2>
         <span className="muted flex items-center gap-1"><Icon size={14} aria-hidden="true" />{meta.label}</span>
       </div>
       {lines ? <p className="whitespace-pre-line">{lines}</p> : <>{proposal.before ? <p className="muted whitespace-pre-line">Sebelum: {proposal.before}</p> : null}

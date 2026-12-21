@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Cloud } from 'lucide-react'
 import { Card, Field } from './index.jsx'
 
-const STATUS = { idle: 'Tersinkron', syncing: 'Menyinkron…', offline: 'Offline, akan disinkron nanti', error: 'Gagal menyinkron, akan dicoba lagi' }
+export const STATUS = { idle: 'Tersinkron', syncing: 'Menyinkron…', offline: 'Offline, akan disinkron nanti', error: 'Gagal menyinkron, akan dicoba lagi' }
 
 export function Account({ account }) {
   const [mode, setMode] = useState('masuk'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [armed, setArmed] = useState(false)
-  if (!account.enabled) return <Card icon={Cloud} title="Akun"><p className="muted">Mode tamu. Login belum dikonfigurasi: isi kunci Supabase di .env.</p></Card>
+  if (!account.enabled) return <Card icon={Cloud} title="Akun"><p className="muted">{import.meta.env.DEV ? 'Mode tamu. Login belum dikonfigurasi: isi kunci Supabase di .env.' : 'Login belum tersedia. Datamu tersimpan di perangkat ini.'}</p></Card>
   const run = async fn => { setBusy(true); setMsg(''); setMsg(await fn()); setBusy(false) }
   if (account.session) return (
     <Card icon={Cloud} title={account.name}>
