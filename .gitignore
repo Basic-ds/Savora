@@ -16,3 +16,4 @@ yarn-error.log*
 *.local
 /.vscode/settings.json
 pass
+.claude
