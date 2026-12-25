@@ -7,7 +7,7 @@ const auth = authFromEnv()
 const { GEMINI_API_KEY: key, LLM_MODEL: model = 'gemini-3.5-flash-lite', LLM_BASE_URL: base = 'https://generativelanguage.googleapis.com/v1beta/openai' } = process.env
 let hits = [] // shortcut: batas global 20 per menit; pakai batas per pengguna kalau sudah ada login
 const models = [...new Set([model, process.env.LLM_FALLBACK || 'gemini-3.8-flash'])]
-async function callLLM(body) {
+async function callLLM(body, event) {
   let error
   // model penuh, kuota habis, atau timeout: coba model cadangan sekali
   for (const m of models) {
@@ -18,6 +18,7 @@ async function callLLM(body) {
       if (r.ok) {
         const data = await r.json()
         console.log(`${m}: ${data.usage?.total_tokens ?? '?'} token, ${Date.now() - started} ms`)
+        if (m !== models[0]) event?.(`model cadangan: ${m}`)
         return data.choices[0].message
       }
       error = new Error(`LLM ${r.status}: ${await r.text()}`)
@@ -56,6 +57,7 @@ createServer(async (req, res) => {
     if (!key || hits.length >= 20) return send(503, { error: key ? 'terlalu sering' : 'tanpa API key' })
     hits.push(Date.now())
     const out = await run(history, state, callLLM, earlier)
+    if (out.trace) console.log('jejak:', out.trace.join(', '))
     // jawaban berisi usulan tidak di-cache: id usulan sekali pakai dan harus selalu divalidasi ulang terhadap data terbaru
     if (!out.proposals?.length) cache.set(id, out)
     send(200, out)

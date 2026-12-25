@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { Check, X, Clock, Undo2 } from 'lucide-react'
+import { Check, X, Clock, Undo2, Plus, Pencil, Trash2, ChartPie, Target, UserRound } from 'lucide-react'
+import { PROPOSAL_ACCENT } from '../lib/accent.js'
+import { Tile } from './index.jsx'
+
+const TYPE_ICON = { 'tx.add': Plus, 'tx.edit': Pencil, 'tx.delete': Trash2, 'budget.set': ChartPie, 'goal.set': Target, 'profile.set': UserRound }
 
 const TITLES = {
   'tx.add': 'Catat transaksi',
@@ -30,9 +34,9 @@ export function ProposalCard({ proposal, status, onApprove, onReject, onUndo }) 
   const paired = olds.length === news.length && news.every((l, i) => l.includes(': ') && l.split(': ')[0] === olds[i].split(': ')[0])
   const lines = paired ? news.map((l, i) => `${olds[i]} → ${l.slice(l.indexOf(': ') + 2)}`).join('\n') : null
   return (
-    <section className="card enter" aria-label={`Usulan: ${TITLES[proposal.type] || proposal.type}`}>
+    <section className="card tint enter" style={{ '--k': PROPOSAL_ACCENT[proposal.type] }} aria-label={`Usulan: ${TITLES[proposal.type] || proposal.type}`}>
       <div className="row">
-        <h2 className="flex flex-1 items-center gap-2 font-semibold">{TITLES[proposal.type] || proposal.type}</h2>
+        <h2 className="flex flex-1 items-center gap-2 font-semibold">{TYPE_ICON[proposal.type] && <Tile icon={TYPE_ICON[proposal.type]} color={PROPOSAL_ACCENT[proposal.type]} />}{TITLES[proposal.type] || proposal.type}</h2>
         <span className="muted flex items-center gap-1"><Icon size={14} aria-hidden="true" />{meta.label}</span>
       </div>
       {lines ? <p className="whitespace-pre-line">{lines}</p> : <>{proposal.before ? <p className="muted whitespace-pre-line">Sebelum: {proposal.before}</p> : null}

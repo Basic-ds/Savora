@@ -17,28 +17,19 @@ for (const [name, t] of [['terang', light], ['gelap', dark]]) {
       assert.ok(ratio(t[k], t.card) >= 4.5, `--${k} ${t[k]} di atas ${t.card}: ${ratio(t[k], t.card).toFixed(2)}`)
     }
   })
+  test(`teks pada permukaan terangkat mencapai kontras 4,5 (${name})`, () => {
+    assert.ok(t.raise, 'token --raise belum ada')
+    assert.ok(ratio(t.raise, t.card) >= 1.1, `--raise ${t.raise} harus terlihat berbeda dari kartu`)
+    for (const k of ['fg', 'mut', 'neg', 'ok', 'warn', 'stop']) {
+      assert.ok(ratio(t[k], t.raise) >= 4.5, `--${k} di atas --raise: ${ratio(t[k], t.raise).toFixed(2)}`)
+    }
+  })
   test(`teks di atas warna utama mencapai kontras 4,5 (${name})`, () => {
     assert.ok(ratio(t.on, t.pri) >= 4.5)
   })
 }
 
-for (const [name, t] of [['terang', light], ['gelap', dark]]) {
-  test(`tombol sekunder terlihat beda dari kartu dan teksnya terbaca (${name})`, () => {
-    assert.ok(t.btn, 'token --btn belum ada')
-    assert.ok(ratio(t.btn, t.card) >= 1.3, `--btn ${t.btn} di atas kartu ${t.card}: ${ratio(t.btn, t.card).toFixed(2)}`)
-    assert.ok(ratio(t.fg, t.btn) >= 4.5, `teks di atas tombol: ${ratio(t.fg, t.btn).toFixed(2)}`)
-  })
-}
-
-for (const [name, t] of [['terang', light], ['gelap', dark]]) {
-  test(`permukaan cekung (kolom isian, kartu di dalam gelembung chat) beda dari kartu dan teksnya terbaca (${name})`, () => {
-    assert.ok(t.inset, 'token --inset belum ada')
-    assert.ok(ratio(t.inset, t.card) >= 1.1, `--inset ${t.inset} di atas kartu ${t.card}: ${ratio(t.inset, t.card).toFixed(2)}`)
-    for (const k of ['fg', 'mut', 'neg', 'ok', 'warn', 'stop']) assert.ok(ratio(t[k], t.inset) >= 4.5, `--${k} di atas --inset: ${ratio(t[k], t.inset).toFixed(2)}`)
-    assert.ok(ratio(t.fg, t.btn) >= 4.5 && ratio(t.btn, t.inset) >= 1.1, 'tombol/chip di atas --inset harus tetap terlihat')
-  })
-}
-test('kolom isian dan kartu di dalam gelembung memakai --inset', () => {
-  assert.match(css, /input,\s*select\s*\{[^}]*background:\s*var\(--inset\)/)
-  assert.match(css, /\.bubble \.card\s*\{[^}]*background:\s*var\(--inset\)/)
+test('permukaan formulir dan kartu pendukung memakai token baru', () => {
+  assert.match(css, /\.mint\s*\{[^}]*background:\s*var\(--raise\)/)
+  assert.match(css, /input,\s*select\s*\{[^}]*background:\s*var\(--card\)/)
 })

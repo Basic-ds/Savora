@@ -3,8 +3,6 @@ export const COLORS = ['#27866B', '#3B78B8', '#7C5CB8', '#C4544D', '#A87415']
 const DAY = 864e5, KEY = 'savora1'
 const ymd = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
 export const ago = n => ymd(new Date(Date.now() - n * DAY))
-const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-export const period = d => { const [y, m] = (d || ago(0)).split('-'); return `${BULAN[m - 1]} ${y}` }
 export const rp = n => (n < 0 ? '−' : '') + 'Rp' + Math.abs(Math.round(n)).toLocaleString('id-ID')
 // rupiah bulat: titik hanya pemisah ribuan, koma dan huruf dibuang
 export const money = v => { const s = String(v), d = s.replace(/\D/g, '').slice(0, 12); return d ? (s.trim()[0] === '-' ? '-' : '') + Number(d).toLocaleString('id-ID') : '' }

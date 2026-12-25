@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Cloud } from 'lucide-react'
 import { Card, Field } from './index.jsx'
+import { ACCENT } from '../lib/accent.js'
 
-export const STATUS = { idle: 'Tersinkron', syncing: 'Menyinkron…', offline: 'Offline, akan disinkron nanti', error: 'Gagal menyinkron, akan dicoba lagi' }
+const STATUS = { idle: 'Tersinkron', syncing: 'Menyinkron…', offline: 'Offline, akan disinkron nanti', error: 'Gagal menyinkron, akan dicoba lagi' }
 
 export function Account({ account }) {
   const [mode, setMode] = useState('masuk'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [armed, setArmed] = useState(false)
-  if (!account.enabled) return <Card icon={Cloud} title="Akun"><p className="muted">{import.meta.env.DEV ? 'Mode tamu. Login belum dikonfigurasi: isi kunci Supabase di .env.' : 'Login belum tersedia. Datamu tersimpan di perangkat ini.'}</p></Card>
+  if (!account.enabled) return <Card icon={Cloud} color={ACCENT.akun} title="Akun"><p className="muted">Mode tamu. Login belum dikonfigurasi: isi kunci Supabase di .env.</p></Card>
   const run = async fn => { setBusy(true); setMsg(''); setMsg(await fn()); setBusy(false) }
   if (account.session) return (
-    <Card icon={Cloud} title={account.name}>
+    <Card icon={Cloud} color={ACCENT.akun} title={account.name}>
       <p className="muted">{account.email} · {STATUS[account.status] || STATUS.idle}</p>
       <button className="btn mt-2" disabled={busy} onClick={() => run(account.logout)}>Keluar</button>
       <button className="btn mt-2" disabled={busy} onClick={() => armed ? run(account.remove) : setArmed(true)} onBlur={() => setArmed(false)}>{armed ? 'Ketuk lagi: hapus akun dan semua data' : 'Hapus akun dan semua data'}</button>
@@ -28,7 +29,7 @@ export function Account({ account }) {
     })
   }
   return (
-    <Card icon={Cloud} title="Akun">
+    <Card icon={Cloud} color={ACCENT.akun} title="Akun">
       <div className="seg">{[['masuk', 'Masuk'], ['daftar', 'Daftar']].map(([k, l]) => <button key={k} type="button" className="btn" aria-pressed={mode === k} onClick={() => { setMode(k); setMsg('') }}>{l}</button>)}</div>
       <form onSubmit={submit}>
         {mode === 'daftar' && <Field label="Nama tampilan (maks. 20 karakter)" name="name" required maxLength={20} />}

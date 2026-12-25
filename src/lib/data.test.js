@@ -11,8 +11,3 @@ test('nama tampilan maksimal 20 karakter', async () => {
   assert.equal(cleanName('a'.repeat(30)).length, 20)
   assert.equal(cleanName('   '), 'Mahasiswa')
 })
-test('label periode untuk judul Home', async () => {
-  const { period } = await import('./data.js')
-  assert.equal(period('2026-12-19'), 'Desember 2026')
-  assert.equal(period('2027-01-01'), 'Januari 2027')
-})

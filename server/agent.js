@@ -30,7 +30,13 @@ const MAX_CALLS = 3 // panggilan LLM per permintaan (termasuk koreksi angka dan 
 const IN_APP = /\b(uang|duit|saldo|tabung|nabung|anggaran|budget|beli|hemat|boros|transaksi|pengeluaran|pemasukan|tagihan|jajan|belanja|savora|savi|catat|ubah|hapus|ganti|setujui|tolak|usulan|update|terapkan)/i
 const MAX_PROPOSALS = 3
 const decisionReply = d => `Analisis: ${d.rows[0][0]} berubah dari ${d.rows[0][1]} menjadi ${d.rows[0][2]}.\n\nSaran: ${d.title}. Lihat pilihan di bawah.`
+// jejak: tiap perbaikan diam-diam (pemeriksaan ulang, koreksi angka, jawaban diganti, model cadangan) dicatat di sini
 export async function run(history, state, callLLM, earlier = []) {
+  const trace = []
+  const res = await runInner(history, state, body => callLLM(body, e => trace.push(e)), earlier, trace)
+  return trace.length ? { ...res, trace } : res
+}
+async function runInner(history, state, callLLM, earlier, trace) {
   const messages = [{ role: 'system', content: `${SYSTEM}\nHari ini: ${state.today || 'tidak diketahui'}. DATA: ${JSON.stringify(TOOLS.ringkasan.run(state))}${earlier.length ? `\nPertanyaan user sebelumnya: ${earlier.join(' | ')}` : ''}` }, ...history], steps = []
   let rechecked = false, corrected = false, calls = 0, decision
   const evidence = [messages[0].content] // bahan pemeriksaan angka: DATA, hasil alat, lalu pesan pengguna
@@ -43,11 +49,12 @@ export async function run(history, state, callLLM, earlier = []) {
   const text = /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(said.at(-1) || '') ? said.slice(-2).join(' ') : said.at(-1) || ''
 
   for (let i = 0; i < 5; i++) {
-    if (calls++ >= MAX_CALLS) break
+    if (calls++ >= MAX_CALLS) { trace.push('anggaran panggilan habis'); break }
     const msg = await callLLM({ tools, messages })
     // ditolak padahal ada kata terkait aplikasi: minta periksa sekali lagi
     if (!rechecked && msg.content?.includes('LUAR_TOPIK') && IN_APP.test(history.at(-1)?.content || '')) {
       rechecked = true
+      trace.push('pemeriksaan ulang topik')
       messages.push(msg, { role: 'user', content: 'Periksa lagi. Kalau pertanyaanku menyangkut keuanganku atau Savora, jawab. Kalau tidak, balas LUAR_TOPIK.' })
       continue
     }
@@ -56,16 +63,18 @@ export async function run(history, state, callLLM, earlier = []) {
       if (reply === OFF) return { steps, reply }
       // angka yang tidak ada di data tidak boleh sampai ke pengguna
       if (!numbersOk(reply, evidence, said)) {
-        if (decision) return { steps, decision, reply: decisionReply(decision) }
+        if (decision) { trace.push('angka diganti ringkasan kode'); return { steps, decision, reply: decisionReply(decision) } }
         if (!corrected) {
           corrected = true
+          trace.push('koreksi angka')
           messages.push(msg, { role: 'user', content: 'Ada angka di jawabanmu yang tidak ada di DATA atau hasil alat. Jawab ulang dan pakai hanya angka dari DATA atau hasil alat.' })
           continue
         }
+        trace.push('angka tidak lolos setelah koreksi')
         return { steps, reply: 'Aku belum bisa memastikan angkanya. Coba tanyakan lebih spesifik, atau lihat ringkasan di Home.' }
       }
       // jangan menjanjikan kartu yang tidak ada
-      if (!allProposals.length && /kartu|setujui/i.test(reply)) return { steps, ...(decision && { decision }), reply: reply + '\n\n(Belum ada usulan perubahan yang dibuat.)' }
+      if (!allProposals.length && /kartu|setujui/i.test(reply)) { trace.push('catatan tanpa kartu ditambahkan'); return { steps, ...(decision && { decision }), reply: reply + '\n\n(Belum ada usulan perubahan yang dibuat.)' } }
       return { steps, reply, ...(decision && { decision }), ...(allProposals.length && { proposals: allProposals }) }
     }
     messages.push(msg) // dikirim balik utuh: Gemini menaruh tanda pikiran di tool_calls

@@ -8,6 +8,12 @@ const addDays = (s, n) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); 
 const withDay = (year, month, day) => iso(new Date(Date.UTC(year, month, Math.min(day, new Date(Date.UTC(year, month + 1, 0)).getUTCDate()))))
 const EXPLICIT = new RegExp(`\\d{4}-\\d\\d-\\d\\d|\\btanggal\\s+\\d|\\btgl\\s*\\d|\\b\\d{1,2}\\s+(${M})\\b|\\b\\d{1,2}/\\d{1,2}\\b`, 'i')
 
+// N bulan dari hari ini; tanggal hari ikut tenggat lama (dipotong ke akhir bulan kalau perlu)
+export function shiftMonths(today, n, oldDue) {
+  const t = utc(today), first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n, 1))
+  return withDay(first.getUTCFullYear(), first.getUTCMonth(), utc(oldDue).getUTCDate())
+}
+
 export function txDate(text, today, guess) {
   const ago = text.match(/(\d+)\s*hari\s*(yang\s*)?(lalu|kemarin)/i)
   if (ago) return addDays(today, -Number(ago[1]))
@@ -25,8 +31,7 @@ export function goalDue(text, today, oldDue, guess) {
   if (span) {
     const n = Number(span[1]) || 1, unit = span[2].toLowerCase()[0] // t(ahun/hn), b(ulan/ln), m(inggu/gg), h(ari/r)
     if (unit === 'm' || unit === 'h') return addDays(today, n * (unit === 'm' ? 7 : 1))
-    const first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n * (unit === 't' ? 12 : 1), 1))
-    return withDay(first.getUTCFullYear(), first.getUTCMonth(), day)
+    return shiftMonths(today, n * (unit === 't' ? 12 : 1), oldDue)
   }
   const named = text.match(new RegExp(`\\b(${M})\\b(\\s+(\\d{4}))?`, 'i'))
   if (named) {

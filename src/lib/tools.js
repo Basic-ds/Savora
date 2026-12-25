@@ -2,9 +2,11 @@ import { ago, CATS, total, status, mood, rp, balance } from './data.js'
 import { txDate, goalDue } from './dates.js'
 import { simulate } from './decide.js'
 // alat BACA saja; semua angka dihitung di sini, bukan oleh LLM
+// keterangan transaksi adalah data pengguna (bisa dari CSV): buang karakter kontrol, samarkan nomor, potong 60 karakter
 const mask = t => String(t).replace(/\S+@\S+/g, '[email]').replace(/\d[\d\s-]{7,}/g, '[nomor]')
 const dayCtx = (s, ctx) => ({ text: ctx?.text || '', today: ctx?.today || s.today || ago(0) })
 const newId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `prop_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`)
+const safeNote = t => mask(String(t || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60).trim()
 export const TOOLS = {
   ringkasan: { label: 'Mengecek saldo dan anggaran', description: 'Ringkasan keuangan.', props: {},
     run: s => { const n = status(s); return { saldo: rp(balance(s)), batas_harian: rp(n.limit), terpakai_hari_ini: rp(n.spent), sisa_hari: n.days, kekurangan: rp(n.short), kondisi: mood(s),
@@ -12,7 +14,7 @@ export const TOOLS = {
   transaksi: { label: 'Membaca riwayat transaksi', description: '20 transaksi terbaru beserta id; saring kategori atau cari kata.', props: { kategori: { type: 'string', enum: CATS }, cari: { type: 'string' } },
     run: (s, { kategori, cari } = {}) => {
       const q = String(cari || '').toLowerCase()
-      return [...s.tx].filter(t => (!kategori || t.cat === kategori) && (!q || `${t.note} ${t.cat}`.toLowerCase().includes(q))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 20).map(t => ({ id: t.id, tanggal: t.d, jenis: t.type, kategori: t.cat, nominal: rp(t.amt), keterangan: mask(t.note) }))
+      return [...s.tx].filter(t => (!kategori || t.cat === kategori) && (!q || `${t.note} ${t.cat}`.toLowerCase().includes(q))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 20).map(t => ({ id: t.id, tanggal: t.d, jenis: t.type, kategori: t.cat, nominal: rp(t.amt), keterangan: safeNote(t.note) }))
     } },
   simulasi_beli: { label: 'Mensimulasikan pembelian', description: 'Dampak pembelian ke batas harian.', props: { harga: { type: 'integer', minimum: 1 } },
     run: (s, { harga }) => { const n = status(s); if (!(harga > 0)) return { error: 'harga tidak valid' }
@@ -26,12 +28,13 @@ export const TOOLS = {
       if (!['masuk', 'keluar'].includes(type)) return { error: 'type harus "masuk" atau "keluar"' }
       if (!CATS.includes(cat)) return { error: 'category tidak valid' }
       return {
-        proposals: [{ id: newId(), type: 'tx.add', payload: { amt, type, cat, note: String(note || ''), d } }],
+        proposals: [{ id: newId(), type: 'tx.add', payload: { amt, type, cat, note: safeNote(note), d } }],
         pesan: `Usulan dicatat: ${rp(amt)} ${type} ${cat}${note ? ` "${note}"` : ''} tanggal ${d}.`
       }
     } },
   usul_ubah_transaksi: { label: 'Mengusulkan perubahan transaksi', description: 'Usul ubah satu transaksi (id dari alat transaksi). patch: amt/type/cat/note/d.', props: { id: { type: 'string' }, patch: { type: 'object' } },
     run: (s, { id, patch } = {}, ctx) => {
+      if (patch?.note !== undefined) patch = { ...patch, note: safeNote(patch.note) }
       if (patch?.d !== undefined) {
         const { text, today } = dayCtx(s, ctx), d = txDate(text, today, patch.d)
         patch = { ...patch, d }
