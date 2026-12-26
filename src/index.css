@@ -1,13 +1,13 @@
 @import "tailwindcss";
-:root { --bg:#F7F4EE; --card:#FDFBF7; --raise:#EFE9DF; --fg:#1F1B16; --mut:#51483E; --pri:#155C49; --on:#fff; --mint:#DDF3E9; --neg:#7A2723; --pos:#155C49; --ok:#155C49; --warn:#7A5200; --stop:#7A2723; --line:rgb(31 27 22 / .1); color-scheme: light }
-:root[data-theme="dark"] { --bg:#161513; --card:#1C1A18; --raise:#262421; --fg:#EFE9DE; --mut:#B9B2A6; --pri:#6FD0AE; --on:#10201A; --mint:#1F3A30; --neg:#FFB4AE; --pos:#6FD0AE; --ok:#6FD0AE; --warn:#F2C66D; --stop:#FFB4AE; --line:rgb(239 233 222 / .1); color-scheme: dark }
+:root { --ease: cubic-bezier(.23, 1, .32, 1); --bg:#F7F4EE; --card:#FDFBF7; --raise:#EFE9DF; --fg:#1F1B16; --mut:#5E554A; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --pos:#1F735C; --line:rgb(31 27 22 / .1); color-scheme: light }
+:root[data-theme="dark"] { --bg:#161513; --card:#1C1A18; --raise:#262421; --fg:#EFE9DE; --mut:#AAA398; --pri:#6FD0AE; --on:#10201A; --mint:#1F3A30; --neg:#F0A29D; --pos:#6FD0AE; --line:rgb(239 233 222 / .1); color-scheme: dark }
 @layer base {
   html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
   body { background: var(--bg); color: var(--fg); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums }
-  button { cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 140ms cubic-bezier(.23,1,.32,1) }
+  button { cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 140ms var(--ease) }
   button:active { transform: scale(.97) }
   :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
-  h1 { @apply mb-4 text-2xl font-semibold }
+  h1 { @apply mb-4 text-2xl font-medium }
 }
 @layer components {
   header { @apply flex items-center justify-between rounded-b-3xl text-white; background: #123D31; padding: calc(12px + env(safe-area-inset-top)) max(16px, calc(50% - 430px)) 12px }
@@ -20,21 +20,21 @@
   main { @apply mx-auto max-w-[430px] px-4 pt-4; padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
   .grid-cards { @apply grid gap-x-4 }
   .card { @apply mb-4 block min-w-0 rounded-2xl border p-5; background: var(--card); border-color: var(--line) }
-  .hero { @apply rounded-3xl border-0; background: var(--pri); color: var(--on) }
+  .hero { @apply rounded-[20px] border-0; background: var(--pri); color: var(--on) }
   .mint { @apply border-0; background: var(--raise) } /* kartu pendukung tanpa warna aksen */
   .tint { background: color-mix(in srgb, var(--k) 9%, var(--card)); border-color: color-mix(in srgb, var(--k) 30%, transparent) } /* kartu dengan warna aksen */
-  .big { @apply text-3xl font-semibold }
+  .big { @apply text-3xl font-medium }
   .row { @apply flex items-center justify-between gap-2 py-2 }
   .row > button { min-width: 44px; min-height: 44px } /* area sentuh */
   .muted { @apply text-sm; color: var(--mut) }
   .neg { color: var(--neg) }
   .pos { color: var(--pos) }
   /* tombol sekunder: latar lebih pekat daripada tinta kartu (20% vs 9%), warnanya mengikuti kartu; di luar kartu berwarna memakai hijau Savora */
-  .btn { @apply min-h-12 w-full rounded-xl border px-4 font-semibold; background: color-mix(in srgb, var(--k, var(--pri)) 20%, var(--card)); border-color: color-mix(in srgb, var(--k, var(--pri)) 45%, transparent) }
+  .btn { @apply min-h-12 w-full rounded-[10px] border px-4 font-medium; background: color-mix(in srgb, var(--k, var(--pri)) 20%, var(--card)); border-color: color-mix(in srgb, var(--k, var(--pri)) 45%, transparent) }
   .primary, .seg [aria-pressed="true"] { background: var(--pri); color: var(--on) }
   .seg { @apply mb-4 flex gap-2 }
   .field { @apply mb-2 block text-sm; color: var(--mut) }
-  input, select { @apply mt-1 min-h-12 w-full rounded-xl border px-4 text-base; background: var(--card); color: var(--fg); border-color: var(--line) }
+  input, select { @apply mt-1 min-h-12 w-full rounded-[10px] border px-4 text-base; background: var(--card); color: var(--fg); border-color: var(--line) }
   input[type="file"] { @apply py-2 }
   .money { @apply relative block }
   .money::before { content: "Rp"; position: absolute; left: 16px; top: 16px; font-size: 16px }
@@ -43,20 +43,20 @@
   .bar div { height: 100%; border-radius: inherit }
   .dot { @apply mr-2 inline-block size-3 rounded-full }
   nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t px-1 pt-2; background: var(--card); border-color: var(--line); padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
-  nav button { @apply flex max-w-48 flex-1 flex-col items-center rounded-xl py-1 text-xs; color: var(--mut) }
+  nav button { @apply flex max-w-48 flex-1 flex-col items-center rounded-[10px] py-1 text-xs; color: var(--mut) }
   nav button[aria-current="page"] { color: var(--pri) }
-  .navicon { @apply grid h-8 w-12 place-items-center rounded-full; transition: transform 150ms cubic-bezier(.23,1,.32,1) }
+  .navicon { @apply grid h-8 w-12 place-items-center rounded-full; transition: transform 150ms var(--ease) }
   nav [aria-current="page"] .navicon { background: var(--mint); transform: scale(1.08) }
-  .tile { @apply grid size-8 shrink-0 place-items-center rounded-xl; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent) }
+  .tile { @apply grid size-8 shrink-0 place-items-center rounded-[10px]; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent) }
   .bubble { @apply max-w-[88%] rounded-2xl border p-3 whitespace-pre-wrap; background: var(--card); border-color: var(--line) }
   .bubble.user { @apply self-end; background: var(--pri); color: var(--on) }
-  .chip { @apply flex min-h-11 items-center gap-2 rounded-full px-4 text-sm; background: var(--mint) }
-  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-3xl p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms ease-out, transform 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete }
+  .chip { @apply flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-sm; background: var(--mint) }
+  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-[20px] p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms var(--ease), transform 150ms var(--ease), display 150ms allow-discrete, overlay 150ms allow-discrete }
   dialog[open] { opacity: 1; transform: none }
   @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }
   dialog::backdrop { background: #0008 }
-  .enter { animation: enter 150ms cubic-bezier(.23,1,.32,1) }
-  .fade { animation: fade 200ms ease-out }
+  .enter { animation: enter 150ms var(--ease) }
+  .fade { animation: fade 200ms var(--ease) }
 }
 @keyframes enter { from { opacity: 0; transform: translateY(6px) } }
 @keyframes fade { from { opacity: 0 } }
@@ -67,7 +67,7 @@
 /* notifikasi Sonner mengikuti tema; di luar @layer agar mengalahkan gaya bawaannya */
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] { background: var(--mint); color: var(--fg); border: 1px solid var(--pri); border-radius: 16px; font-family: inherit }
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"][data-type="error"] { border-color: var(--neg) }
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] { background: var(--pri); color: var(--on); border-radius: 10px; height: 36px; padding: 0 14px; font-weight: 600 }
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] { background: var(--pri); color: var(--on); border-radius: 10px; height: 36px; padding: 0 14px; font-weight: 500 }
 
 .sync { display: grid; place-items: center; width: 32px; color: #BFE3D4 }
 .scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: #0008 }

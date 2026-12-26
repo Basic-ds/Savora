@@ -8,7 +8,7 @@ export const Tile = ({ icon: I, color = 'var(--mut)' }) => <span className="tile
 export const CAT_ICON = { Makan: Utensils, Transport: Bus, Kuliah: BookOpen, Hiburan: Gamepad2, Lainnya: Package }
 export const Card = ({ title, side, icon, color, className = '', children }) => (
   <section className={'card ' + (color ? 'tint ' : '') + className} style={color ? { '--k': color } : undefined}>
-    {title && <div className="row"><h2 className="flex flex-1 items-center gap-2 font-semibold">{icon && <Tile icon={icon} color={color} />}{title}</h2><b>{side}</b></div>}
+    {title && <div className="row"><h2 className="flex flex-1 items-center gap-2 font-medium">{icon && <Tile icon={icon} color={color} />}{title}</h2><b>{side}</b></div>}
     {children}
   </section>
 )

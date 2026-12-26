@@ -128,7 +128,7 @@ export default function App() {
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Profile">{open && <Profile s={s} setS={setS} close={() => setOpen(false)} account={account} />}</dialog>
     <nav aria-label="Menu utama">{Object.entries(ICONS).map(([name, I]) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}><span className="navicon"><I size={20} aria-hidden="true" /></span>{name === 'AI' ? 'AI Assistant' : name}</button>)}</nav>
     {choice && <div className="scrim" role="dialog" aria-modal="true" aria-labelledby="sync-title"><div className="card max-w-sm">
-      <h2 id="sync-title" className="mb-2 font-semibold">Data apa yang dipakai?</h2>
+      <h2 id="sync-title" className="mb-2 font-medium">Data apa yang dipakai?</h2>
       <p className="muted">Akun ini sudah punya data, dan perangkat ini juga punya data sendiri.</p>
       <button className="btn primary mt-3" onClick={() => choose('account')}>Pakai data akun</button>
       <button className="btn mt-2" onClick={() => choose('device')}>Pakai data perangkat ini (menggantikan akun)</button>
