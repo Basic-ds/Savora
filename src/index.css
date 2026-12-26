@@ -33,12 +33,15 @@
   .btn { @apply min-h-12 w-full rounded-[10px] border px-4 font-medium; background: color-mix(in srgb, var(--k, var(--pri)) 20%, var(--card)); border-color: color-mix(in srgb, var(--k, var(--pri)) 45%, transparent) }
   .primary, .seg [aria-pressed="true"] { background: var(--pri); color: var(--on) }
   .seg { @apply mb-4 flex gap-2 }
+  .seg .btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; font-size: 14px; line-height: 1.25 }
   .field { @apply mb-2 block text-sm; color: var(--mut) }
-  input, select { @apply mt-1 min-h-12 w-full rounded-[10px] border px-4 text-base; background: var(--card); color: var(--fg); border-color: var(--line) }
+  input, select { @apply mt-1 min-h-12 w-full min-w-0 rounded-[10px] border px-4 text-base; background: var(--card); color: var(--fg); border-color: var(--line) }
+  input[aria-invalid="true"] { border-color: var(--neg) }
+  input[aria-invalid="true"]:focus-visible { outline-color: var(--neg) }
   input[type="file"] { @apply py-2 }
-  .money { @apply relative block }
-  .money::before { content: "Rp"; position: absolute; left: 16px; top: 16px; font-size: 16px }
-  .money input { @apply pl-12 }
+  .money { @apply relative mt-1 block }
+  .money::before { content: "Rp"; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--mut); pointer-events: none }
+  .money input { @apply mt-0 pl-12 }
   .bar { @apply h-3.5 overflow-hidden rounded-full; background: var(--line) }
   .bar div { height: 100%; border-radius: inherit }
   .dot { @apply mr-2 inline-block size-3 rounded-full }
@@ -57,11 +60,79 @@
   dialog::backdrop { background: #0008 }
   .enter { animation: enter 150ms var(--ease) }
   .fade { animation: fade 200ms var(--ease) }
+  .tx-list { margin-top: 4px }
+  .tx-list > .row { padding: 10px 0 }
+  .tx-list > .row + .row { border-top: 1px solid var(--line) }
+  .row-del { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin-right: -10px; border-radius: 10px; color: var(--mut); font-size: 20px; line-height: 1 }
+  .row-del:hover, .row-del:active { color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, transparent) }
+  .picker-group { @apply mb-3.5 }
+  .type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px }
+  .type-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.2; text-align: center; transition: transform 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
+  .type-btn svg { flex-shrink: 0; color: var(--k) }
+  .type-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 16%, var(--card)); border-color: var(--k); color: var(--fg) }
+  .cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px }
+  .cat-card { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 8px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--k) 26%, transparent); background: color-mix(in srgb, var(--k) 8%, var(--card)); color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.25; text-align: left; transition: transform 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
+  .cat-icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); transition: background 140ms var(--ease), color 140ms var(--ease) }
+  .cat-label { min-width: 0; overflow-wrap: break-word }
+  .cat-card[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 20%, var(--card)); border-color: var(--k) }
+  .cat-card[aria-pressed="true"] .cat-icon { background: var(--k); color: #fff }
+  .donut-card { @apply mb-4 }
+  .donut-layout { display: grid; gap: 16px; align-items: center; justify-items: center }
+  .donut-wrap { position: relative; width: 204px; height: 204px }
+  .donut-svg { width: 100%; height: 100%; display: block }
+  .donut-slice { cursor: pointer; transition: opacity 150ms var(--ease), stroke-width 150ms var(--ease) }
+  .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 32px; pointer-events: none }
+  .donut-label { font-size: 12px; color: var(--mut); line-height: 1.2; max-width: 100% }
+  .donut-value { font-size: 19px; font-weight: 500; line-height: 1.25; margin-top: 2px; white-space: nowrap }
+  .donut-sub { font-size: 12px; color: var(--mut); margin-top: 2px }
+  .donut-legend { display: flex; flex-direction: column; gap: 4px; width: 100% }
+  .legend-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--fg); font-size: 14px; text-align: left; transition: opacity 150ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
+  .legend-row:hover, .legend-row.is-active { background: color-mix(in srgb, var(--k) 11%, var(--card)); border-color: color-mix(in srgb, var(--k) 35%, transparent) }
+  .legend-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0 }
+  .legend-icon { color: var(--k); flex-shrink: 0 }
+  .legend-name { flex: 1; min-width: 0; font-weight: 500; line-height: 1.25 }
+  .legend-meta { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; flex-shrink: 0 }
+  .legend-sep { display: inline }
+  .donut-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center }
+  .daily-focus { margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--pri) 36%, transparent); background: color-mix(in srgb, var(--pri) 14%, var(--card)) }
+  .daily-focus.is-over { border-color: color-mix(in srgb, var(--neg) 38%, transparent); background: color-mix(in srgb, var(--neg) 13%, var(--card)) }
+  .daily-focus-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--fg); line-height: 1.2 }
+  .daily-focus-val { margin-top: 4px; font-size: 26px; font-weight: 500; line-height: 1.15; letter-spacing: -0.01em }
+  .daily-bar { position: relative; display: flex; height: 20px; width: 100%; overflow: hidden; border-radius: 999px; background: var(--line); gap: 2px }
+  .daily-seg { height: 100%; min-width: 0; transition: opacity 150ms var(--ease) }
+  .daily-seg.spent { background: #3B78B8 }
+  .daily-seg.spent.warn { background: #D0743C }
+  .daily-seg.safe { background: var(--pri) }
+  .daily-seg.limit { background: color-mix(in srgb, var(--pri) 65%, var(--card)) }
+  .daily-seg.over { background: var(--neg) }
+  .daily-bar-wrap { position: relative; padding: 6px 0 4px }
+  .daily-mark { position: absolute; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--fg); transform: translateX(-1px); pointer-events: none }
+  .daily-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px }
+  .daily-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+  .daily-stat-end { align-items: flex-end; text-align: right }
+  .daily-stat-label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mut); line-height: 1.25 }
+  .daily-stat-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0 }
+  .daily-stat-val { font-size: 14px; font-weight: 500; line-height: 1.25; white-space: nowrap }
 }
 @keyframes enter { from { opacity: 0; transform: translateY(6px) } }
 @keyframes fade { from { opacity: 0 } }
-@media (min-width: 700px) { main { max-width: 892px } .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start } }
-@media (max-width: 359px) { .tagline { display: none } .big { font-size: 1.5rem } .row { flex-wrap: wrap } .card { padding: 12px } }
+@media (min-width: 700px) { main { max-width: 892px } .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start } .catat-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) } .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) } .donut-layout { grid-template-columns: 220px minmax(0, 1fr); justify-items: stretch; gap: 20px } .span-2 { grid-column: 1 / -1 } }
+@media (max-width: 479px) {
+  h1 { margin-bottom: 12px }
+  .card { padding: 16px; margin-bottom: 12px }
+  .seg { gap: 6px; margin-bottom: 12px }
+  .seg .btn { min-height: 44px; padding: 8px 6px; font-size: 12.5px; gap: 4px }
+  .donut-wrap { width: 192px; height: 192px }
+  .donut-center { padding: 0 30px }
+  .donut-value { font-size: 17px }
+  .legend-row { padding: 8px; gap: 7px; font-size: 13px }
+  .legend-meta { flex-direction: column; align-items: flex-end; gap: 1px; font-size: 13px; line-height: 1.2 }
+  .legend-meta .muted { font-size: 11px }
+  .legend-sep { display: none }
+  .daily-focus-val { font-size: 24px }
+  .daily-stat-val { font-size: 13px }
+}
+@media (max-width: 359px) { .tagline { display: none } .big { font-size: 1.5rem } .row { flex-wrap: wrap } .card { padding: 12px } .cat-card { gap: 7px; padding: 8px 7px; font-size: 12px } .cat-icon { width: 26px; height: 26px } .type-grid { grid-template-columns: 1fr } .daily-stats { grid-template-columns: 1fr } .daily-stat-end { align-items: flex-start; text-align: left } }
 @media (orientation: landscape) and (max-height: 500px) { header { padding-top: 4px; padding-bottom: 4px } nav { padding-top: 2px } nav button { flex-direction: row; justify-content: center; gap: 6px; min-height: 44px } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 /* notifikasi Sonner mengikuti tema; di luar @layer agar mengalahkan gaya bawaannya */

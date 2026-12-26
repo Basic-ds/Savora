@@ -1,65 +1,76 @@
 import { createServer } from 'node:http'
-import { run, context, PROMPT_VERSION } from './agent.js'
-import * as cache from './cache.js'
-import { authFromEnv } from './supabase.js'
-try { process.loadEnvFile() } catch { /* tanpa .env */ }
-const auth = authFromEnv()
-const { GEMINI_API_KEY: key, LLM_MODEL: model = 'gemini-3.5-flash-lite', LLM_BASE_URL: base = 'https://generativelanguage.googleapis.com/v1beta/openai' } = process.env
-let hits = [] // shortcut: batas global 20 per menit; pakai batas per pengguna kalau sudah ada login
-const models = [...new Set([model, process.env.LLM_FALLBACK || 'gemini-3.8-flash'])]
-async function callLLM(body, event) {
-  let error
-  // model penuh, kuota habis, atau timeout: coba model cadangan sekali
-  for (const m of models) {
-    const started = Date.now()
-    try {
-      const r = await fetch(`${base}/chat/completions`, { method: 'POST', signal: AbortSignal.timeout(8000),
-        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: m, reasoning_effort: 'low', ...body }) })
-      if (r.ok) {
-        const data = await r.json()
-        console.log(`${m}: ${data.usage?.total_tokens ?? '?'} token, ${Date.now() - started} ms`)
-        if (m !== models[0]) event?.(`model cadangan: ${m}`)
-        return data.choices[0].message
-      }
-      error = new Error(`LLM ${r.status}: ${await r.text()}`)
-      if (r.status !== 429 && r.status < 500) throw error
-    } catch (e) {
-      if (e.name !== 'TimeoutError' && e !== error) throw e
-      error = e
-      if (e.message.startsWith('LLM 4') && !e.message.startsWith('LLM 429')) throw e
-    }
-    console.warn(`${m} gagal: ${error.message.slice(0, 120)}`)
-  }
-  throw error
+import { readFile, stat } from 'node:fs/promises'
+import { extname, join, resolve } from 'node:path'
+import { networkInterfaces } from 'node:os'
+import { fileURLToPath } from 'node:url'
+const isProd = process.env.NODE_ENV === 'production'
+const port = Number(process.env.PORT) || 3000
+const network = process.argv.includes('--network')
+const host = network ? '0.0.0.0' : '127.0.0.1'
+process.env.SAVORA_HOST = host
+const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const distDir = join(rootDir, 'dist')
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.csv': 'text/csv; charset=utf-8',
+  '.zip': 'application/zip',
 }
-createServer(async (req, res) => {
-  const send = (code, data) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)) }
-  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress
-  let body = {}
-  if (req.method === 'POST') {
-    let raw = ''
-    for await (const chunk of req) { raw += chunk; if (raw.length > 2e5) return send(413, {}) }
-    try { body = JSON.parse(raw || '{}') } catch { return send(400, { error: 'permintaan tidak valid' }) }
+async function serveStatic(res, pathname) {
+  let filePath = resolve(distDir, '.' + decodeURIComponent(pathname))
+  if (filePath !== distDir && !filePath.startsWith(distDir + '/')) {
+    res.writeHead(403); res.end('Forbidden'); return
   }
-  const routes = { 'DELETE /api/account': () => auth.deleteAccount(req) }
-  const route = routes[`${req.method} ${req.url}`]
-  if (route) {
-    if (!auth) return send(503, { error: 'Login belum dikonfigurasi di server.' })
-    try { const { status = 200, ...payload } = await route(); return send(status, payload) } catch (e) { console.error(e.message); return send(502, { error: 'gagal' }) }
-  }
-  if (req.method !== 'POST' || req.url !== '/api/chat') return send(404, {})
-  hits = hits.filter(t => t > Date.now() - 60000)
   try {
-    const { messages, state } = body
-    const { history, earlier } = context(messages)
-    const id = cache.cacheKey(history, state, `${PROMPT_VERSION}:tamu`), saved = id && cache.get(id)
-    if (saved) { console.log('cache: 0 token'); return send(200, { ...saved, cached: true }) }
-    if (!key || hits.length >= 20) return send(503, { error: key ? 'terlalu sering' : 'tanpa API key' })
-    hits.push(Date.now())
-    const out = await run(history, state, callLLM, earlier)
-    if (out.trace) console.log('jejak:', out.trace.join(', '))
-    // jawaban berisi usulan tidak di-cache: id usulan sekali pakai dan harus selalu divalidasi ulang terhadap data terbaru
-    if (!out.proposals?.length) cache.set(id, out)
-    send(200, out)
-  } catch (e) { console.error(e.message); send(502, { error: 'gagal' }) }
-}).listen(8787, '127.0.0.1', () => console.log(`API di :8787, LLM ${key ? model : 'nonaktif (isi GEMINI_API_KEY)'}, login ${auth ? 'aktif' : 'belum dikonfigurasi'}`))
+    const info = await stat(filePath)
+    if (info.isDirectory()) filePath = join(filePath, 'index.html')
+  } catch {
+    if (extname(pathname)) { res.writeHead(404); res.end('Not found'); return }
+    filePath = join(distDir, 'index.html')
+  }
+  try {
+    const content = await readFile(filePath)
+    res.writeHead(200, { 'content-type': MIME[extname(filePath)] || 'application/octet-stream' })
+    res.end(content)
+  } catch {
+    res.writeHead(404); res.end('Not found')
+  }
+}
+async function start() {
+  const vite = isProd ? null : await (await import('vite')).createServer({
+    root: rootDir,
+    server: { host, middlewareMode: true, hmr: false },
+    appType: 'spa',
+  })
+  createServer(async (req, res) => {
+    const pathname = new URL(req.url || '/', 'http://localhost').pathname
+    if (pathname.startsWith('/api/')) {
+      res.writeHead(503, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ error: 'Mode lokal: API dinonaktifkan.' }))
+      return
+    }
+    if (vite) return vite.middlewares(req, res, () => { res.writeHead(404); res.end('Not found') })
+    return serveStatic(res, pathname)
+  }).listen(port, host, () => {
+    console.log(`Savora (${isProd ? 'prod' : 'dev'})`)
+    console.log(`  Local: http://127.0.0.1:${port}`)
+    if (network) {
+      const addresses = Object.values(networkInterfaces()).flatMap(entries => (entries || [])
+        .filter(entry => !entry.internal && (entry.family === 'IPv4' || entry.family === 4))
+        .map(entry => entry.address))
+      for (const address of [...new Set(addresses)]) console.log(`  Network: http://${address}:${port}`)
+      if (!addresses.length) console.log('  Network: alamat IP tidak terdeteksi')
+    }
+  })
+}
+start()

@@ -1,11 +1,10 @@
-import { ago, CATS, total, status, mood, rp, balance } from './data.js'
+import { ago, CATS, total, status, mood, rp, balance, newId } from './data.js'
 import { txDate, goalDue } from './dates.js'
 import { simulate } from './decide.js'
 // alat BACA saja; semua angka dihitung di sini, bukan oleh LLM
 // keterangan transaksi adalah data pengguna (bisa dari CSV): buang karakter kontrol, samarkan nomor, potong 60 karakter
 const mask = t => String(t).replace(/\S+@\S+/g, '[email]').replace(/\d[\d\s-]{7,}/g, '[nomor]')
 const dayCtx = (s, ctx) => ({ text: ctx?.text || '', today: ctx?.today || s.today || ago(0) })
-const newId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `prop_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`)
 const safeNote = t => mask(String(t || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60).trim()
 export const TOOLS = {
   ringkasan: { label: 'Mengecek saldo dan anggaran', description: 'Ringkasan keuangan.', props: {},

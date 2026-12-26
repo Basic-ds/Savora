@@ -1,4 +1,4 @@
-import { CATS, ago, balance, rp, toNum } from './data.js'
+import { CATS, ago, balance, rp, toNum, newId } from './data.js'
 
 // Proposal = { id: string, type: string, payload: object }
 // type: 'tx.add' | 'tx.edit' | 'tx.delete' | 'budget.set' | 'goal.set' | 'profile.set'
@@ -8,7 +8,6 @@ import { CATS, ago, balance, rp, toNum } from './data.js'
 const ADD_TYPES = ['masuk', 'keluar']
 const EDIT_TYPES = ['masuk', 'keluar', 'pindah']
 const DATE = /^\d{4}-\d\d-\d\d$/
-const newId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `prop_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`)
 const clone = s => JSON.parse(JSON.stringify(s))
 const describeTx = t => `${rp(t.amt)} ${t.type} ${t.cat}${t.note ? ` "${t.note}"` : ''} · ${t.d}`
 

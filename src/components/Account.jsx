@@ -7,7 +7,7 @@ const STATUS = { idle: 'Tersinkron', syncing: 'Menyinkron…', offline: 'Offline
 
 export function Account({ account }) {
   const [mode, setMode] = useState('masuk'), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [armed, setArmed] = useState(false)
-  if (!account.enabled) return <Card icon={Cloud} color={ACCENT.akun} title="Akun"><p className="muted">Mode tamu. Login belum dikonfigurasi: isi kunci Supabase di .env.</p></Card>
+  if (!account.enabled) return <Card icon={Cloud} color={ACCENT.akun} title="Akun"><p className="muted">Mode lokal. Semua data tersimpan di perangkat ini.</p></Card>
   const run = async fn => { setBusy(true); setMsg(''); setMsg(await fn()); setBusy(false) }
   if (account.session) return (
     <Card icon={Cloud} color={ACCENT.akun} title={account.name}>

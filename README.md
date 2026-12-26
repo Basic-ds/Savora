@@ -5,16 +5,21 @@ Butuh Node.js 20.19 atau lebih baru.
     npm install
     npm run dev
 
-Buka alamat "Network" yang tampil di terminal dari HP (Wi-Fi yang sama).
+`npm run dev` menampilkan alamat Local dan Network di terminal.
+Untuk akses lokal saja, jalankan:
+
+    npm run dev:local
+
+Untuk menjalankan secara eksplisit di jaringan:
+
+    npm run dev:network
+
+Gunakan alamat "Network" dari perangkat pada jaringan yang sama. Akses jaringan
+juga bergantung pada firewall komputer.
 Tes logika: `npm test`. Build produksi: `npm run build`.
 
 Contoh CSV ada di `contoh.csv`. Data tersimpan di browser.
 Belum ada: backend, login, LLM, dan pembacaan PDF DANA.
 
-## Asisten AI (agen baca)
-1. Salin `.env.example` menjadi `.env`, isi `GEMINI_API_KEY` (buat di Google AI Studio).
-   Paket gratis: isi percakapan dipakai Google, jadi gunakan data contoh.
-2. Terminal 1: `npm run server`. Terminal 2: `npm run dev`.
-
-Tanpa server atau kunci, chat memakai jawaban cadangan. Selama `npm run dev`
-berjalan, orang di Wi-Fi yang sama bisa memakai chat (dan kuota API-mu).
+## Asisten AI
+Mode lokal memakai jawaban cadangan; endpoint API dinonaktifkan di server lokal.

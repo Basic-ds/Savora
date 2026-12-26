@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
-import { House, ReceiptText, Sparkles, ChartPie, UserRound, Moon, Sun, Cloud, CloudOff, RefreshCw } from 'lucide-react'
+import { House, ArrowUpDown, Sparkles, ChartPie, UserRound, Moon, Sun, Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { load, store, seed, mood, cleanName } from './lib/data.js'
 import { Savi } from './components/index.jsx'
 import { supabase } from './lib/supabase.js'
@@ -8,7 +8,7 @@ import { pull, push } from './lib/cloud.js'
 import { stamp, merge, adopt, isDirty, hasData } from './lib/sync.js'
 import { Home, Activity, Assistant, Budget, Savings, Profile } from './pages/index.jsx'
 
-const ICONS = { Home: House, Activity: ReceiptText, AI: Sparkles, Budget: ChartPie }
+const ICONS = { Home: House, Activity: ArrowUpDown, AI: Sparkles, Budget: ChartPie }
 const PAGES = { Home, Activity, AI: Assistant, Budget, Savings }
 
 export default function App() {
