@@ -340,14 +340,29 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
     setChat(history); setBusy(true)
     const pending = chat.at(-1)?.proposals?.some(p => p.status === 'menunggu')
     let out = pending && /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(text.trim()) ? { reply: 'Tekan Setujui pada kartu di atas untuk menerapkan.' } : direct(text, s)
-    if (!out) out = offline(text, s)
+    let offlineMode = false
+    if (!out) {
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), state: s }),
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`)
+        out = result
+      } catch {
+        offlineMode = true
+        out = offline(text, s)
+      }
+    }
     // cuplikan before/after diambil sekarang: setelah diterapkan, check() terhadap
     // data baru akan menampilkan nilai yang sudah berubah sebagai "sebelum"
     const proposals = (out.proposals || []).map(p => {
       const v = check(s, p)
       return v.ok ? { ...p, before: v.before, after: v.after, status: 'menunggu' } : { ...p, before: '', after: '', status: 'batal', error: v.error }
     })
-    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, proposals, decision: out.decision }]); setBusy(false)
+    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, proposals, decision: out.decision, cached: out.cached, offline: offlineMode }]); setBusy(false)
   }
   return <>
     <div className="flex items-start justify-between"><h1>Savora AI</h1>{chat.length > 0 && <button className="chip" disabled={busy} onClick={() => setChat([])}>Hapus chat</button>}</div>
@@ -355,7 +370,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
       {!chat.length && <Card title="Savi" icon={MessageCircle} color={ACCENT.savi}>Tanyakan saldo, batas harian, atau rencana tabungan. Aku bisa menyiapkan perubahan data, dan kamu yang menyetujuinya.</Card>}
       {chat.map((m, i) => <div key={i} className={'bubble enter ' + m.role}>
         {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.role === 'assistant' ? m.content.split('\n').filter(Boolean).map((l, j) => { const [, head, rest] = l.match(/^(Analisis:|Saran:)?\s*(.*)$/); return <p key={j} className={head ? 'mt-2' : ''}>{head && <b className="block">{head.slice(0, -1)}</b>}{rest}</p> }) : m.content}
-        {m.offline && <div className="muted">Mode tanpa LLM</div>}{m.cached && <div className="muted">Dari jawaban sebelumnya</div>}
+        {m.offline && <div className="muted">Mode lokal: server AI tidak tersedia.</div>}{m.cached && <div className="muted">Dari jawaban sebelumnya</div>}
         {m.decision && <DecisionCard decision={m.decision} onPick={oi => choose(i, oi)} />}
         {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} status={p.status} onApprove={approve} onReject={reject} onUndo={p => undo(p.id, p.record)} />)}
         {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.tab} className="chip" onClick={() => go(a.tab)}>{a.label}</button>)}</div>}</div>)}
@@ -448,10 +463,10 @@ export function Profile({ s, setS, close, account }) {
       if (!f.next) return setError('Isi tanggal uang saku berikutnya.')
       if (f.next <= ago(0)) return setError('Tanggal harus setelah hari ini.')
       setError('')
-      setS(p => ({ ...p, name: cleanName(f.name), next: f.next, monthly: toNum(f.monthly), saldoBase: toNum(f.saldo) === balance(p) ? p.saldoBase : { amount: toNum(f.saldo), at: new Date().toISOString() }, bills: toNum(f.bills), set: toNum(f.set) })); close(); toast('Profil tersimpan.')
+      setS(p => ({ ...p, name: cleanName(f.name), next: f.next, monthly: toNum(f.monthly), saldoBase: toNum(f.saldo) === balance(p) ? p.saldoBase : { amount: toNum(f.saldo), at: new Date().toISOString() }, set: toNum(f.set) })); close(); toast('Profil tersimpan.')
     })}>
       <Field label="Nama tampilan" name="name" defaultValue={s.name} maxLength={20} /><Money label="Uang bulanan" name="monthly" value={s.monthly} /><Money label="Saldo sekarang" name="saldo" value={balance(s)} />
-      <Field label="Uang saku berikutnya" name="next" type="date" defaultValue={s.next} error={error} onChange={() => { if (error) setError('') }} /><Money label="Tagihan belum dibayar" name="bills" value={s.bills} /><Money label="Sisihan tabungan periode ini" name="set" value={s.set} />
+      <Field label="Uang saku berikutnya" name="next" type="date" defaultValue={s.next} error={error} onChange={() => { if (error) setError('') }} /><Money label="Sisihan tabungan periode ini" name="set" value={s.set} />
       <button className="btn primary">Simpan</button></form>
     <Card icon={Wallet} color={ACCENT.ewallet} title="E-wallet"><p className="muted">DANA belum tersambung. Gunakan import CSV di Activity.</p></Card>
     <Card icon={ShieldCheck} color={ACCENT.privasi} title="Privasi"><p className="muted">Data hanya tersimpan di browser ini.</p><button className="btn" onClick={() => armed ? setS(null) : setArmed(true)}>{armed ? 'Ketuk lagi untuk menghapus' : 'Hapus dan kembalikan data contoh'}</button></Card></>

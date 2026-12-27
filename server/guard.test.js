@@ -13,7 +13,7 @@ test('angka karangan dengan keputusan: diganti ringkasan dari kode', async () =>
   let n = 0
   const out = await run(ask('boleh beli sepatu 300 ribu?'), state(), async () => n++ ? { content: 'Batas harianmu jadi Rp99.999.' } : buy)
   assert.doesNotMatch(out.reply, /99\.999/)
-  assert.match(out.reply, /Rp29\.857.*Rp8\.428/)
+  assert.match(out.reply, /Rp40\.571.*Rp19\.142/)
 })
 test('angka karangan tanpa keputusan: dikoreksi sekali, jawaban benar dipakai', async () => {
   let n = 0, seen = ''

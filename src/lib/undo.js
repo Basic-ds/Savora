@@ -1,6 +1,6 @@
 // catatan undo berupa data biasa, supaya ikut tersimpan bersama chat
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const GROUPS = { budget: s => s.budget, goal: s => s.goal, top: s => ({ monthly: s.monthly, bills: s.bills, set: s.set, next: s.next }), base: s => ({ saldoBase: s.saldoBase }) }
+const GROUPS = { budget: s => s.budget, goal: s => s.goal, top: s => ({ monthly: s.monthly, set: s.set, next: s.next }), base: s => ({ saldoBase: s.saldoBase }) }
 
 export function record(prev, next) {
   const ids = new Set([...prev.tx, ...next.tx].map(t => t.id))

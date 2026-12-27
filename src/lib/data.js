@@ -43,7 +43,7 @@ export const newId = (cryptoApi = globalThis.crypto) => {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 const tx = (n, amt, cat, note, type = 'keluar') => ({ id: newId(), d: ago(n), amt, cat, note, type })
-export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), bills: 150000, set: 100000,
+export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), set: 100000,
   goal: { name: 'Laptop bekas', target: 3000000, have: 200000, due: ago(-168) },
   budget: { Makan: 600000, Transport: 200000, Kuliah: 150000, Hiburan: 150000, Lainnya: 100000 },
   tx: [tx(0, 18000, 'Makan', 'Nasi ayam'), tx(1, 135000, 'Hiburan', 'Nonton dan kopi'), tx(2, 22000, 'Transport', 'Ojek'), tx(3, 25000, 'Makan', 'Makan siang'), tx(9, 20000, 'Makan', 'Warteg'), tx(12, 1500000, 'Lainnya', 'Uang saku', 'masuk')] })
@@ -53,7 +53,8 @@ export const NAME_MAX = 20
 export const TEXT_MAX = 20
 export const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() || 'Mahasiswa'
 export const cleanText = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX).trim()
-export const migrate = s => { if (!s.saldoBase) { s.saldoBase = { amount: Number(s.saldo) || 0, at: new Date().toISOString() }; delete s.saldo } return s }
+// Tagihan belum dibayar sudah dihapus dari aplikasi; data lama membuangnya
+export const migrate = s => { delete s.bills; if (!s.saldoBase) { s.saldoBase = { amount: Number(s.saldo) || 0, at: new Date().toISOString() }; delete s.saldo } return s }
 export const load = () => { try { return migrate(JSON.parse(localStorage.getItem(KEY)) || seed()) } catch { return seed() } }
 export const store = s => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* penyimpanan diblokir */ } }
 export const total = (s, type, days, cat, skip = 0) => s.tx.filter(t => t.type === type && (!cat || t.cat === cat) && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
@@ -90,7 +91,7 @@ export function spentByCat(s, days = 30) {
 export function status(s) {
   const spent = s.tx.filter(t => t.d === ago(0) && t.type === 'keluar' && !t.imp).reduce((a, t) => a + t.amt, 0)
   const diff = Math.round((new Date(s.next) - new Date(ago(0))) / DAY), days = Math.max(1, diff)
-  const free = balance(s) + spent - s.goal.have - s.bills - s.set
+  const free = balance(s) + spent - s.goal.have - s.set
   return { spent, days, free, late: !(diff > 0), limit: Math.max(0, Math.floor(free / days)), short: Math.max(0, -free) }
 }
 export function mood(s) {

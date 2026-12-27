@@ -105,12 +105,11 @@ export const TOOLS = {
       // tidak ada yang berubah: jawaban final dari kode, supaya AI tidak menyebut kartu yang tidak ada
       return proposals.length ? { proposals, pesan } : { final: true, pesan: `Sisa ${rp(left)}. Pengaturanmu sudah sesuai: sisihan ${rp(s.set)} per bulan dan tenggat ${due}, jadi tidak ada yang perlu diubah.` }
     } },
-  usul_profil: { label: 'Mengusulkan perubahan profil', description: 'Usul ubah profil. next: YYYY-MM-DD.', props: { monthly: { type: 'integer', minimum: 0 }, saldo: { type: 'integer', minimum: 0 }, bills: { type: 'integer', minimum: 0 }, set: { type: 'integer', minimum: 0 }, next: { type: 'string' } },
-    run: (s, { monthly, saldo, bills, set: setVal, next } = {}) => {
+  usul_profil: { label: 'Mengusulkan perubahan profil', description: 'Usul ubah profil. next: YYYY-MM-DD.', props: { monthly: { type: 'integer', minimum: 0 }, saldo: { type: 'integer', minimum: 0 }, set: { type: 'integer', minimum: 0 }, next: { type: 'string' } },
+    run: (s, { monthly, saldo, set: setVal, next } = {}) => {
       const payload = {}
       if (monthly !== undefined) { if (monthly < 0) return { error: 'monthly harus >= 0' }; payload.monthly = monthly }
       if (saldo !== undefined) { if (saldo < 0) return { error: 'saldo harus >= 0' }; payload.saldo = saldo }
-      if (bills !== undefined) { if (bills < 0) return { error: 'bills harus >= 0' }; payload.bills = bills }
       if (setVal !== undefined) { if (setVal < 0) return { error: 'set harus >= 0' }; payload.set = setVal }
       if (next !== undefined) payload.next = next
       if (!Object.keys(payload).length) return { error: 'tidak ada field yang diubah' }

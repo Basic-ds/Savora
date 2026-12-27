@@ -83,7 +83,7 @@ function checkBudgetSet(s, p) {
   return { ok: true, before: `Anggaran ${p.cat}: ${rp(s.budget[p.cat] ?? 0)}`, after: `Anggaran ${p.cat}: ${rp(r.n)}` }
 }
 
-const PROFILE_FIELDS = [['monthly', 'Uang bulanan', rp], ['saldo', 'Saldo', rp], ['bills', 'Tagihan', rp], ['set', 'Sisihan', rp], ['next', 'Uang saku berikutnya', v => v]]
+const PROFILE_FIELDS = [['monthly', 'Uang bulanan', rp], ['saldo', 'Saldo', rp], ['set', 'Sisihan', rp], ['next', 'Uang saku berikutnya', v => v]]
 const GOAL_FIELDS = [['name', 'Nama target', v => v], ['target', 'Target', rp], ['have', 'Terkumpul', rp], ['due', 'Tenggat', v => v]]
 
 function diffLines(current, p, fields) {
@@ -109,7 +109,7 @@ function checkGoalSet(s, p) {
 
 function checkProfileSet(s, p) {
   if (!PROFILE_FIELDS.some(([k]) => p[k] !== undefined)) return { ok: false, error: 'profile.set kosong' }
-  for (const k of ['monthly', 'saldo', 'bills', 'set']) {
+  for (const k of ['monthly', 'saldo', 'set']) {
     if (p[k] === undefined) continue
     const r = rupiah(p[k], 0)
     if (r.err) return { ok: false, error: `${k}: ${r.err}` }
