@@ -225,13 +225,16 @@ function applyGoalSet(s, p) {
 }
 
 function applyProfileSet(s, p) {
-  const old = {}, oldBase = s.saldoBase
+  const old = {}, oldBase = s.saldoBase, oldAutoSaveAmount = s.autoSave?.amount
   for (const [k] of PROFILE_FIELDS) {
     if (k === 'saldo' || p[k] === undefined) continue
     old[k] = s[k]
     s[k] = k === 'next' ? p[k] : toNum(p[k])
   }
+  if (p.set !== undefined && s.autoSave?.enabled) {
+    s.autoSave = { ...s.autoSave, amount: toNum(p.set) }
+  }
   // saldo yang diatur menjadi saldo dasar baru; transaksi sebelum saat ini tidak ikut dihitung lagi
   if (p.saldo !== undefined) s.saldoBase = { amount: toNum(p.saldo), at: new Date().toISOString() }
-  return { state: s, undo: current => { const c = clone(current); Object.assign(c, old); if (p.saldo !== undefined) c.saldoBase = oldBase; return c } }
+  return { state: s, undo: current => { const c = clone(current); Object.assign(c, old); if (p.saldo !== undefined) c.saldoBase = oldBase; if (p.set !== undefined && oldAutoSaveAmount !== undefined && c.autoSave) c.autoSave.amount = oldAutoSaveAmount; return c } }
 }

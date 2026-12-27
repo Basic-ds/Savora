@@ -106,3 +106,14 @@ test('kategori baru, sinkron budgetAlloc, waktu transaksi, dan penolakan bills d
   assert.equal(check(s, { id: 'p1', type: 'profile.set', payload: { bills: 100000 } }).ok, false)
   assert.equal(check(s, { id: 'p2', type: 'profile.set', payload: { monthly: 1700000 } }).ok, true)
 })
+
+test('mengubah sisihan juga memperbarui nominal sisihan otomatis yang aktif dan undo mengembalikan keduanya', () => {
+  const s = { ...seed(), autoSave: { enabled: true, amount: 100000, dateMode: 'next' } }
+  const result = apply(s, { id: 'p1', type: 'profile.set', payload: { set: 300000 } })
+
+  assert.equal(result.state.set, 300000)
+  assert.equal(result.state.autoSave.amount, 300000)
+  const restored = result.undo(result.state)
+  assert.equal(restored.set, 100000)
+  assert.equal(restored.autoSave.amount, 100000)
+})

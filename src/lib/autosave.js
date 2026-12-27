@@ -60,7 +60,7 @@ export function applyAutoSave(s, amount, targetDate, now = new Date()) {
   const amt = Math.max(0, Math.round(Number(amount) || 0))
   const d = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
   const tx = amt > 0
-    ? { id: newId(), d, time: hhmm(now), amt, type: 'keluar', cat: 'Lainnya', note: 'Sisihan tabungan otomatis', autoSave: true, periodFor: s.next || targetDate, at: now.toISOString() }
+    ? { id: `autosave:${targetDate}`, d, time: hhmm(now), amt, type: 'keluar', cat: 'Lainnya', note: 'Sisihan tabungan otomatis', autoSave: true, periodFor: s.next || targetDate, at: now.toISOString() }
     : null
   const nextState = {
     ...s,

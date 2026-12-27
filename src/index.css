@@ -166,7 +166,10 @@
   .daily-focus.is-over { border-color: color-mix(in srgb, var(--neg) 38%, transparent); background: color-mix(in srgb, var(--neg) 13%, var(--card)) }
   .daily-focus-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--fg); line-height: 1.2 }
   .daily-focus-val { margin-top: 4px; font-size: 26px; font-weight: 500; line-height: 1.15; letter-spacing: -0.01em }
+  .daily-limit-status { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--card)); color: var(--k); font-size: 12px; font-weight: 500; line-height: 1 }
+  .daily-limit-status.is-over { background: color-mix(in srgb, var(--neg) 16%, var(--card)); color: var(--neg) }
   .daily-bar { position: relative; display: flex; height: 20px; width: 100%; overflow: hidden; border-radius: 999px; background: var(--line); gap: 2px }
+  .daily-bar.is-over { gap: 0 }
   .daily-seg { height: 100%; min-width: 0; transition: opacity 150ms var(--ease) }
   .daily-seg.spent { background: #3B78B8 }
   .daily-seg.spent.warn { background: #D0743C }

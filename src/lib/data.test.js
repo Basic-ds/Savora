@@ -37,7 +37,7 @@ test('data lama membuang tagihan belum dibayar tanpa mengubah batas harian', asy
   assert.equal(n.free, balance(s) + n.spent - s.goal.have - s.set)
 })
 
-test('mood maskot header berdasarkan persen batas harian', async () => {
+test('dailyMood mengikuti persentase pemakaian batas harian', async () => {
   const { dailyMood, ago } = await import('./data.js')
   const make = (spent, limitTarget = 100000, days = 1, extra = {}) => ({
     name: 'Test',

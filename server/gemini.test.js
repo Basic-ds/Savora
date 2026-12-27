@@ -93,6 +93,58 @@ test('menggunakan model cadangan saat Gemini membatasi permintaan', async () => 
   assert.deepEqual(events, ['model cadangan: backup'])
 })
 
+test('menggunakan model cadangan untuk error server dan timeout', async () => {
+  for (const error of [
+    { status: 500 },
+    { status: 502 },
+    { status: 503 },
+    { status: 504 },
+    { name: 'TimeoutError' },
+  ]) {
+    const models = []
+    const callLLM = createGeminiCaller({
+      apiKey: 'secret-key',
+      model: 'primary',
+      fallback: 'backup',
+      client: fakeClient(async ({ model }) => {
+        models.push(model)
+        if (models.length === 1) throw Object.assign(new Error('temporary failure'), error)
+        return { output_text: 'Selesai.', steps: [] }
+      }),
+      logger: () => {},
+    })
+
+    assert.equal((await callLLM({ messages: [] })).content, 'Selesai.')
+    assert.deepEqual(models, ['primary', 'backup'])
+  }
+})
+
+test('nama alat tetap terkait pada pesan asal saat permintaan paralel memakai id cadangan sama', async () => {
+  const toolResultNames = []
+  const callLLM = createGeminiCaller({
+    apiKey: 'secret-key',
+    client: fakeClient(async body => {
+      const userText = body.input.find(part => part.type === 'user_input')?.content[0].text
+      if (userText) {
+        return { output_text: '', steps: [{ type: 'function_call', name: userText, arguments: {} }] }
+      }
+      const result = body.input.find(part => part.type === 'function_result')
+      toolResultNames.push(result.name)
+      return { output_text: 'Selesai.', steps: [] }
+    }),
+    logger: () => {},
+  })
+
+  const [alpha, beta] = await Promise.all(['alpha', 'beta'].map(content =>
+    callLLM({ messages: [{ role: 'user', content }] }),
+  ))
+  await Promise.all([alpha, beta].map(message =>
+    callLLM({ messages: [message, { role: 'tool', tool_call_id: 'call_1', content: 'ok' }] }),
+  ))
+
+  assert.deepEqual(toolResultNames, ['alpha', 'beta'])
+})
+
 test('tidak mencoba model cadangan untuk error konfigurasi permanen', async () => {
   let calls = 0
   const callLLM = createGeminiCaller({

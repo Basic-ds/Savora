@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai'
 import { ACTIVITY_CATS } from '../src/lib/data.js'
 
 const DEFAULT_MODEL = 'gemini-helium'
+const REQUEST_TIMEOUT_MS = 8000
 
 const PATCH_SCHEMA = {
   type: 'object',
@@ -23,9 +24,25 @@ export function getGeminiClient(apiKey = process.env.GEMINI_API_KEY) {
   cachedKey = apiKey
   cachedClient = new GoogleGenAI({
     apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    httpOptions: { timeout: REQUEST_TIMEOUT_MS, headers: { 'User-Agent': 'savora' } },
   })
   return cachedClient
+}
+
+function retryableModelError(error) {
+  const statuses = [408, 429, 500, 502, 503, 504]
+  const status = Number(error?.status ?? error?.code)
+  return statuses.includes(status) ||
+    ['AbortError', 'TimeoutError'].includes(error?.name) ||
+    ['ETIMEDOUT', 'ECONNABORTED', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT'].includes(error?.code)
+}
+
+function modelErrorLabel(error) {
+  if (error?.name === 'AbortError' || error?.name === 'TimeoutError' ||
+    ['ETIMEDOUT', 'ECONNABORTED', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT'].includes(error?.code)) {
+    return 'TIMEOUT'
+  }
+  return `LLM ${Number(error?.status ?? error?.code)}`
 }
 
 function toGeminiTools(tools = []) {
@@ -67,11 +84,12 @@ export function createGeminiCaller({
   if (!ai) return null
 
   const msgSteps = new WeakMap()
-  const callNames = new Map()
+  const msgCallNames = new WeakMap()
 
   return async function callLLM({ tools = [], messages = [] }, event = () => {}) {
     const systemParts = []
     const input = []
+    const priorCallNames = new Map()
 
     for (const m of messages) {
       if (m.role === 'system') {
@@ -83,6 +101,7 @@ export function createGeminiCaller({
         continue
       }
       if (m.role === 'assistant') {
+        for (const [id, name] of msgCallNames.get(m) || []) priorCallNames.set(id, name)
         const raw = msgSteps.get(m)
         if (raw?.length) {
           input.push(...raw)
@@ -95,7 +114,7 @@ export function createGeminiCaller({
         input.push({
           type: 'function_result',
           call_id: m.tool_call_id,
-          name: callNames.get(m.tool_call_id) || 'tool',
+          name: priorCallNames.get(m.tool_call_id) || 'tool',
           result: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? {}),
         })
       }
@@ -127,8 +146,8 @@ export function createGeminiCaller({
     try {
       interaction = await callModel(model)
     } catch (error) {
-      if ((error.status === 429 || error.code === 429) && fallback && fallback !== model) {
-        const message = `${model} gagal: LLM 429`
+      if (retryableModelError(error) && fallback && fallback !== model) {
+        const message = `${model} gagal: ${modelErrorLabel(error)}`
         if (typeof logger === 'object') logger.warn?.(message)
         interaction = await callModel(fallback)
         event(`model cadangan: ${fallback}`)
@@ -138,6 +157,7 @@ export function createGeminiCaller({
     }
     const steps = interaction.steps ?? []
     const toolCalls = []
+    const callNames = new Map()
     for (const step of steps) {
       if (step.type === 'function_call') {
         const id = step.id || `call_${toolCalls.length + 1}`
@@ -159,6 +179,7 @@ export function createGeminiCaller({
       ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
     }
     msgSteps.set(msg, steps)
+    msgCallNames.set(msg, callNames)
     return msg
   }
 }

@@ -222,7 +222,7 @@ export default function App() {
           {dm.pct !== null && (
             <>
               <span className="savi-pop-sep" aria-hidden="true">·</span>
-              <span className="savi-pop-pct">Terpakai {dm.pct}%</span>
+              <span className="savi-pop-pct">{dm.pct > 100 ? 'Lewat batas' : `Terpakai ${dm.pct}%`}</span>
             </>
           )}
         </div>

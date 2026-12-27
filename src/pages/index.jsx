@@ -37,10 +37,10 @@ function DailyLimit({ n }) {
   const spentPct = isOver ? (spent > 0 ? (limit / spent) * 100 : 0) : (limit > 0 ? Math.min(100, (spent / limit) * 100) : 0)
   const remPct = isOver ? (spent > 0 ? (overAmt / spent) * 100 : 100) : (limit > 0 ? Math.max(0, 100 - spentPct) : 0)
   const accent = isOver ? '#C4544D' : ratio >= 0.8 ? '#D0743C' : '#27866B'
-  const sideLabel = late ? '–' : isOver ? (limit > 0 ? `Terpakai ${Math.round((spent / limit) * 100)}%` : 'Lewat') : (limit > 0 ? `Terpakai ${pct(spent, limit)}` : '–')
+  const sideLabel = late ? '–' : isOver ? 'Lewat batas' : (limit > 0 ? `Terpakai ${pct(spent, limit)}` : '–')
 
   return (
-    <Card icon={CalendarClock} color={accent} title="Batas harian" side={<span className={isOver ? 'neg' : ''}>{sideLabel}</span>}>
+    <Card icon={CalendarClock} color={accent} title="Batas harian" side={<span className={'daily-limit-status' + (isOver ? ' is-over' : '')}>{sideLabel}</span>}>
       {late ? (
         <>
           <p className="muted">Perbarui tanggal uang saku di Budget untuk menghitung batas harian.</p>
@@ -56,7 +56,7 @@ function DailyLimit({ n }) {
             <div className={'daily-focus-val ' + (isOver ? 'neg' : 'pos')}>{rp(isOver ? overAmt : left)}</div>
           </div>
           <div className="daily-bar-wrap" role="img" aria-label={isOver ? `Terpakai ${rp(spent)}, lewat batas ${rp(overAmt)} dari batas harian ${rp(limit)}` : `Terpakai ${rp(spent)}, aman dibelanjakan ${rp(left)} dari batas harian ${rp(limit)}`}>
-            <div className="daily-bar">
+            <div className={'daily-bar' + (isOver ? ' is-over' : '')}>
               {isOver ? (
                 <>
                   {limit > 0 && <div className="daily-seg limit" style={{ width: `${spentPct}%` }} />}
@@ -69,7 +69,6 @@ function DailyLimit({ n }) {
                 </>
               )}
             </div>
-            {isOver && limit > 0 && <span className="daily-mark" style={{ left: `${spentPct}%` }} aria-hidden="true" />}
           </div>
           <div className="daily-stats">
             <div className="daily-stat">
@@ -87,7 +86,6 @@ function DailyLimit({ n }) {
               <span className="daily-stat-val">{rp(limit)}</span>
             </div>
           </div>
-          {isOver && <p className="muted mt-2">Garis vertikal menandai batas harian {rp(limit)}.</p>}
         </>
       )}
     </Card>

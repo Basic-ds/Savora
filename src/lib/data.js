@@ -141,7 +141,7 @@ export function mood(s) {
   const worst = Math.max(r(n.spent, n.limit), ...CATS.map(c => r(budgetSpent(s, c, 30), s.budget[c])))
   return n.short || worst > 1 ? 'panik' : worst >= .8 ? 'waspada' : s.goal.target && s.goal.have >= s.goal.target ? 'tercapai' : 'senang'
 }
-// mood khusus ikon maskot header: murni mengikuti persen terpakainya batas harian
+// Mood maskot dan ringkasan batas harian mengikuti persentase pemakaian.
 export function dailyMood(s) {
   const n = status(s), left = n.limit - n.spent
   if (n.late) return { mood: 'waspada', label: 'Perlu diperbarui', pct: null, spent: n.spent, limit: n.limit, left, late: true, accent: '#D0743C', message: 'Perbarui tanggal uang saku di Budget.' }

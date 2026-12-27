@@ -52,6 +52,14 @@ test('evaluateAutoSave menjalankan penuh saat cukup dan tidak double-count batas
   assert.equal(evaluateAutoSave(nextState, ago(0)).action, 'none')
 })
 
+test('id sisihan otomatis deterministik untuk tanggal target', () => {
+  const s = withAuto()
+  const first = applyAutoSave(s, 100000, ago(0)).tx
+  const second = applyAutoSave(s, 100000, ago(0), new Date(Date.now() + 1000)).tx
+  assert.equal(first.id, `autosave:${ago(0)}`)
+  assert.equal(second.id, first.id)
+})
+
 test('kebijakan saldo kurang: partial, skip, dan ask + resolvePendingAutoSave', () => {
   const baseState = withAuto({ amount: 100000 }, { saldoBase: { amount: 50000, at: new Date().toISOString() }, tx: [], goal: { name: 'Laptop', target: 1000000, have: 200000, due: ago(-30) } })
   assert.equal(autoSaveAvailable(baseState), 50000)
