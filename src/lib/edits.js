@@ -1,4 +1,5 @@
-import { CATS, ago, balance, rp, toNum, newId } from './data.js'
+import { ACTIVITY_CATS, budgetAlloc, toLegacyBudget, ago, balance, hhmm, rp, toNum } from './data.js'
+const normCat = c => c === 'Makan' ? 'Makan & Minum' : c === 'Kuliah' ? 'Tagihan' : (ACTIVITY_CATS.includes(c) ? c : null)
 
 // Proposal = { id: string, type: string, payload: object }
 // type: 'tx.add' | 'tx.edit' | 'tx.delete' | 'budget.set' | 'goal.set' | 'profile.set'
@@ -8,6 +9,7 @@ import { CATS, ago, balance, rp, toNum, newId } from './data.js'
 const ADD_TYPES = ['masuk', 'keluar']
 const EDIT_TYPES = ['masuk', 'keluar', 'pindah']
 const DATE = /^\d{4}-\d\d-\d\d$/
+const newId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `prop_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`)
 const clone = s => JSON.parse(JSON.stringify(s))
 const describeTx = t => `${rp(t.amt)} ${t.type} ${t.cat}${t.note ? ` "${t.note}"` : ''} · ${t.d}`
 
@@ -45,9 +47,10 @@ function checkTxAdd(s, p) {
   const r = rupiah(p.amt, 1)
   if (r.err) return { ok: false, error: r.err }
   if (!ADD_TYPES.includes(p.type)) return { ok: false, error: 'type harus "masuk" atau "keluar"' }
-  if (!CATS.includes(p.cat)) return { ok: false, error: 'kategori tidak valid' }
+  const cat = normCat(p.cat)
+  if (!cat) return { ok: false, error: 'kategori tidak valid' }
   if (p.d !== undefined && !DATE.test(p.d)) return { ok: false, error: 'tanggal tidak valid' }
-  const tx = { amt: r.n, type: p.type, cat: p.cat, note: String(p.note || ''), d: p.d || ago(0) }
+  const tx = { amt: r.n, type: p.type, cat, note: String(p.note || ''), d: p.d || ago(0) }
   return { ok: true, before: '', after: `Catat ${describeTx(tx)}` }
 }
 
@@ -62,7 +65,11 @@ function checkTxEdit(s, p) {
     if (r.err) return { ok: false, error: `amount patch: ${r.err}` }
     patch.amt = r.n
   }
-  if (patch.cat !== undefined && !CATS.includes(patch.cat)) return { ok: false, error: 'kategori patch tidak valid' }
+  if (patch.cat !== undefined) {
+    const cat = normCat(patch.cat)
+    if (!cat) return { ok: false, error: 'kategori patch tidak valid' }
+    patch.cat = cat
+  }
   if (patch.type !== undefined && !EDIT_TYPES.includes(patch.type)) return { ok: false, error: 'type patch tidak valid' }
   if (patch.d !== undefined && !DATE.test(patch.d)) return { ok: false, error: 'tanggal patch tidak valid' }
   const merged = { ...old, ...patch }
@@ -77,10 +84,12 @@ function checkTxDelete(s, p) {
 }
 
 function checkBudgetSet(s, p) {
-  if (!CATS.includes(p.cat)) return { ok: false, error: 'kategori tidak valid' }
+  const cat = normCat(p.cat)
+  if (!cat) return { ok: false, error: 'kategori tidak valid' }
   const r = rupiah(p.amt, 0)
   if (r.err) return { ok: false, error: r.err }
-  return { ok: true, before: `Anggaran ${p.cat}: ${rp(s.budget[p.cat] ?? 0)}`, after: `Anggaran ${p.cat}: ${rp(r.n)}` }
+  const alloc = budgetAlloc(s)
+  return { ok: true, before: `Anggaran ${cat}: ${rp(alloc[cat] ?? 0)}`, after: `Anggaran ${cat}: ${rp(r.n)}` }
 }
 
 const PROFILE_FIELDS = [['monthly', 'Uang bulanan', rp], ['saldo', 'Saldo', rp], ['set', 'Sisihan', rp], ['next', 'Uang saku berikutnya', v => v]]
@@ -133,7 +142,8 @@ export function apply(s, p) {
 }
 
 function applyTxAdd(s, p) {
-  const tx = { id: newId(), d: p.d || ago(0), amt: toNum(p.amt), type: p.type, cat: p.cat, note: String(p.note || ''), imp: false, at: new Date().toISOString() }
+  const now = new Date(), cat = normCat(p.cat) || p.cat
+  const tx = { id: newId(), d: p.d || ago(0), time: hhmm(now), amt: toNum(p.amt), type: p.type, cat, note: String(p.note || ''), imp: false, at: now.toISOString() }
   s.tx.push(tx)
   return {
     state: s,
@@ -152,7 +162,7 @@ function applyTxEdit(s, p) {
   const merged = { ...old }
   if (p.patch.amt !== undefined) merged.amt = toNum(p.patch.amt)
   if (p.patch.type !== undefined) merged.type = p.patch.type
-  if (p.patch.cat !== undefined) merged.cat = p.patch.cat
+  if (p.patch.cat !== undefined) merged.cat = normCat(p.patch.cat) || p.patch.cat
   if (p.patch.note !== undefined) merged.note = String(p.patch.note)
   if (p.patch.d !== undefined) merged.d = p.patch.d
   s.tx[i] = merged
@@ -185,9 +195,24 @@ function applyTxDelete(s, p) {
 }
 
 function applyBudgetSet(s, p) {
-  const old = s.budget[p.cat] ?? 0
-  s.budget[p.cat] = toNum(p.amt)
-  return { state: s, undo: current => { const c = clone(current); c.budget[p.cat] = old; return c } }
+  const cat = normCat(p.cat)
+  if (!cat) return { state: s, undo: c => c }
+  const hadAlloc = Boolean(s.budgetAlloc)
+  const oldAlloc = hadAlloc ? { ...s.budgetAlloc } : undefined
+  const oldBudget = { ...s.budget }
+  const nextAlloc = { ...budgetAlloc(s), [cat]: toNum(p.amt) }
+  s.budgetAlloc = nextAlloc
+  s.budget = toLegacyBudget(nextAlloc)
+  return {
+    state: s,
+    undo: current => {
+      const c = clone(current)
+      if (hadAlloc) c.budgetAlloc = oldAlloc
+      else delete c.budgetAlloc
+      c.budget = oldBudget
+      return c
+    }
+  }
 }
 
 function applyGoalSet(s, p) {

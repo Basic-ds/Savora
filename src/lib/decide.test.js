@@ -7,13 +7,13 @@ test('beli', () => {
   const r = simulate(seed(), { jenis: 'beli', jumlah: 300000 }, t)
   assert.deepEqual([r.verdict, r.rows[0]], ['hati-hati', ['Batas harian', 'Rp40.571', 'Rp19.142']])
   assert.equal(simulate(seed(), { jenis: 'beli', jumlah: 50000 }, t).verdict, 'aman')
-  assert.equal(simulate(seed(), { jenis: 'beli', jumlah: 600000 }, t).verdict, 'tunda')
+  assert.equal(simulate(seed(), { jenis: 'beli', jumlah: 650000 }, t).verdict, 'tunda')
 })
 test('tabung', () => {
   const r = simulate(seed(), { jenis: 'tabung', jumlah: 400000 }, t)
   assert.deepEqual([r.verdict, r.rows[0][2], r.options[0].proposals[0].payload], ['hati-hati', 'Rp19.142', { set: 400000 }])
   assert.match(r.rows[1][2], /\(7 bulan\)/)
-  assert.equal(simulate(seed(), { jenis: 'tabung', jumlah: 700000 }, t).verdict, 'tunda')
+  assert.equal(simulate(seed(), { jenis: 'tabung', jumlah: 750000 }, t).verdict, 'tunda')
 })
 
 test('lunas dalam N bulan: nominal dihitung kode, ada pilihan maksimal aman', () => {

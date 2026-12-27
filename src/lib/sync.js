@@ -1,6 +1,6 @@
 // mesin sinkron: fungsi murni, tanpa jaringan. Jaringan ada di cloud.js
 const EPOCH = new Date(0).toISOString()
-const GROUPS = { profile: ['name', 'monthly', 'next', 'set'], budget: ['budget'], goal: ['goal'], saldoBase: ['saldoBase'] }
+const GROUPS = { profile: ['name', 'monthly', 'next', 'set', 'deductSet', 'deductBudget', 'autoSave'], budget: ['budget', 'budgetAlloc'], goal: ['goal'], saldoBase: ['saldoBase'] }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const pick = (s, keys) => Object.fromEntries(keys.map(k => [k, s[k]]))
 const strip = ({ updatedAt, ...rest }) => rest

@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
-import { House, ArrowUpDown, Sparkles, ChartPie, UserRound, Moon, Sun, Cloud, CloudOff, RefreshCw } from 'lucide-react'
-import { load, store, seed, mood, cleanName } from './lib/data.js'
+import { House, ArrowUpDown, Sparkles, ChartPie, BarChart3, Settings as SettingsIcon, Cloud, CloudOff, RefreshCw } from 'lucide-react'
+import { load, store, seed, dailyMood, cleanName, ago, rp } from './lib/data.js'
+import { evaluateAutoSave, applyAutoSave, normalizeAutoSave } from './lib/autosave.js'
 import { Savi } from './components/index.jsx'
 import { supabase } from './lib/supabase.js'
 import { pull, push } from './lib/cloud.js'
 import { stamp, merge, adopt, isDirty, hasData } from './lib/sync.js'
-import { Home, Activity, Assistant, Budget, Savings, Profile } from './pages/index.jsx'
+import { Home, Activity, Assistant, Budget, Analisis, Settings, Profile } from './pages/index.jsx'
 
-const ICONS = { Home: House, Activity: ArrowUpDown, AI: Sparkles, Budget: ChartPie }
-const PAGES = { Home, Activity, AI: Assistant, Budget, Savings }
+const ICONS = { Home: House, Activity: ArrowUpDown, AI: Sparkles, Budget: ChartPie, Analisis: BarChart3 }
+const PAGES = { Home, Activity, AI: Assistant, Budget, Analisis }
 
 export default function App() {
-  const [s, setState] = useState(load), [tab, setTab] = useState('Home'), [sub, setSub] = useState('add'), [open, setOpen] = useState(false), [chat, setChat] = useState(() => { try { return JSON.parse(localStorage.getItem('savora-chat')) || [] } catch { return [] } })
+  const [s, setState] = useState(load), [tab, setTab] = useState('Home'), [sub, setSub] = useState('add'), [open, setOpen] = useState(false), [panelView, setPanelView] = useState('settings'), [chat, setChat] = useState(() => { try { return JSON.parse(localStorage.getItem('savora-chat')) || [] } catch { return [] } })
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem('savora-theme')
@@ -20,14 +21,23 @@ export default function App() {
     } catch { /* menggunakan preferensi sistem */ }
     return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   })
-  const dialog = useRef(null), latest = useRef(s)
+  const dialog = useRef(null), closeTimer = useRef(null), saviRef = useRef(null), latest = useRef(s)
   latest.current = s
+  const [closing, setClosing] = useState(false), [mounted, setMounted] = useState(false), [saviOpen, setSaviOpen] = useState(false)
   const [session, setSession] = useState(null), [status, setStatus] = useState('guest'), [choice, setChoice] = useState(null)
   const busy = useRef(false), again = useRef(false)
   const rawSet = next => { latest.current = next; setState(next) }
+  const closeDialog = () => setOpen(false)
+  const openSettings = () => {
+    clearTimeout(closeTimer.current)
+    setSaviOpen(false)
+    setClosing(false)
+    setPanelView('settings')
+    setOpen(true)
+  }
   // setiap perubahan dari pengguna diberi cap waktu agar bisa disinkron; null berarti kembali ke data contoh
   const setS = next => {
-    if (next === null) { setState(p => stamp(p, seed())); setOpen(false); setChat([]); toast('Data contoh dikembalikan.'); return }
+    if (next === null) { setState(p => stamp(p, seed())); closeDialog(); setChat([]); toast('Data contoh dikembalikan.'); return }
     setState(prev => stamp(prev, typeof next === 'function' ? next(prev) : next))
   }
   const finish = async (r, flag) => {
@@ -62,7 +72,7 @@ export default function App() {
     const r = await fetch(url, { method: body === undefined ? 'DELETE' : 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) })
     return { ok: r.ok, ...(await r.json().catch(() => ({}))) }
   }
-  const leave = () => { rawSet(seed()); setChat([]); setOpen(false) }
+  const leave = () => { rawSet(seed()); setChat([]); closeDialog() }
   const reason = e => e.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Cek emailmu dulu.' : e.code === 'invalid_credentials' ? 'Email atau password salah.' : 'Gagal masuk. Coba lagi.'
   const account = {
     enabled: !!supabase, session, status, name: s.name, email: session?.user?.email,
@@ -110,29 +120,159 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     try { localStorage.setItem('savora-theme', theme) } catch { /* tema tetap aktif untuk sesi ini */ }
   }, [theme])
-  useEffect(() => { open ? dialog.current.showModal() : dialog.current.close() }, [open])
-  const go = (t, view = 'add') => { setTab(t); setSub(view); window.scrollTo(0, 0) }
+  useEffect(() => {
+    const decision = evaluateAutoSave(s, ago(0))
+    if (decision.action === 'none') return
+    if (decision.action === 'run') {
+      const { nextState, tx } = applyAutoSave(s, decision.amount, decision.targetDate)
+      setS(nextState)
+      if (tx) {
+        const msg = decision.reason === 'partial'
+          ? `Sisihan otomatis ${rp(tx.amt)} (sisa tersedia) dicatat ke tabungan.`
+          : `Sisihan otomatis ${rp(tx.amt)} dicatat ke tabungan.`
+        toast(msg, {
+          duration: 7000,
+          action: {
+            label: 'Urungkan',
+            onClick: () => setS(p => ({
+              ...p,
+              tx: p.tx.filter(t => t.id !== tx.id),
+              goal: { ...p.goal, have: Math.max(0, p.goal.have - tx.amt) },
+              autoSave: { ...normalizeAutoSave(p), lastRunFor: decision.targetDate, pending: null },
+            })),
+          },
+        })
+      }
+      return
+    }
+    if (decision.action === 'skip') {
+      const { nextState } = applyAutoSave(s, 0, decision.targetDate)
+      setS(nextState)
+      toast(decision.reason === 'empty'
+        ? 'Sisihan otomatis dilewati karena tidak ada sisa dana.'
+        : `Sisihan otomatis dilewati karena sisa dana (${rp(decision.available)}) kurang dari rencana.`)
+      return
+    }
+    if (decision.action === 'ask') {
+      const cfg = normalizeAutoSave(s)
+      setS(prev => ({
+        ...prev,
+        autoSave: { ...cfg, pending: { amount: decision.amount, available: decision.available, targetDate: decision.targetDate } },
+      }))
+      toast('Sisa dana kurang untuk sisihan otomatis. Konfirmasi di Budget › Tabungan.', {
+        duration: 7000,
+        action: { label: 'Buka', onClick: () => go('Budget', 'savings') },
+      })
+    }
+  }, [s.autoSave, s.next, s.set, s.saldoBase, s.tx.length])
+  useEffect(() => {
+    const el = dialog.current
+    if (!el) return
+    clearTimeout(closeTimer.current)
+    if (open) {
+      setClosing(false)
+      setMounted(true)
+      if (!el.open) el.showModal()
+      return
+    }
+    if (!el.open) {
+      setClosing(false)
+      setMounted(false)
+      setPanelView('settings')
+      return
+    }
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      el.close()
+      setClosing(false)
+      setMounted(false)
+      setPanelView('settings')
+      return
+    }
+    setClosing(true)
+    closeTimer.current = setTimeout(() => {
+      if (el.open) el.close()
+      setClosing(false)
+      setMounted(false)
+      setPanelView('settings')
+    }, 150)
+    return () => clearTimeout(closeTimer.current)
+  }, [open])
+  useEffect(() => {
+    if (!saviOpen) return
+    const onDown = e => { if (!saviRef.current?.contains(e.target)) setSaviOpen(false) }
+    const onKey = e => { if (e.key === 'Escape') setSaviOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [saviOpen])
+  const go = (t, view) => { setSaviOpen(false); setTab(t); setSub(view ?? (t === 'Budget' ? 'budget' : 'add')); window.scrollTo(0, 0) }
   const Page = PAGES[tab]
+  const dm = dailyMood(s)
+  const saviAria = `Savi: ${dm.label}${dm.pct !== null ? ` ${dm.pct}%` : ''}. Ketuk untuk info batas harian.`
   return <>
     <header>
-      <div className="flex items-center gap-3"><Savi mood={mood(s)} /><div><strong className="text-xl">Savora</strong><small className="tagline">Your Money, Your Goals.</small></div></div>
+      <div className="savi-anchor" ref={saviRef}>
+        <button type="button" className="savi-btn" aria-expanded={saviOpen} aria-controls="savi-pop" aria-label={saviAria} onClick={() => setSaviOpen(v => !v)}>
+          <Savi mood={dm.mood} />
+        </button>
+        <div><strong className="text-xl">Savora</strong><small className="tagline">Your Money, Your Goals.</small></div>
+        <div id="savi-pop" className="savi-pop" data-open={saviOpen ? 'true' : 'false'} role="dialog" aria-label="Status batas harian" aria-hidden={!saviOpen} style={{ '--k': dm.accent }}>
+          <span className="savi-pop-title">{dm.label}</span>
+          {dm.pct !== null && (
+            <>
+              <span className="savi-pop-sep" aria-hidden="true">·</span>
+              <span className="savi-pop-pct">Terpakai {dm.pct}%</span>
+            </>
+          )}
+        </div>
+      </div>
       <div className="header-actions">
         {session && <span className="sync" role="status" aria-label={status}>{status === 'syncing' ? <RefreshCw className="animate-spin" size={18} aria-hidden="true" /> : status === 'idle' ? <Cloud size={18} aria-hidden="true" /> : <CloudOff size={18} aria-hidden="true" />}</span>}
-        <button className="avatar theme-toggle" aria-label={`Ganti ke mode ${theme === 'light' ? 'gelap' : 'terang'}`} title={`Mode ${theme === 'light' ? 'gelap' : 'terang'}`} onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')}>
-          {theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-        </button>
-        <button className="avatar" aria-label="Buka profil" onClick={() => setOpen(true)}><UserRound aria-hidden="true" /></button>
+        <button className="avatar" aria-label="Buka Settings" title="Settings" onClick={openSettings}><SettingsIcon aria-hidden="true" /></button>
       </div>
     </header>
     <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} /></main>
-    <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Profile">{open && <Profile s={s} setS={setS} close={() => setOpen(false)} account={account} />}</dialog>
-    <nav aria-label="Menu utama">{Object.entries(ICONS).map(([name, I]) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}><span className="navicon"><I size={20} aria-hidden="true" /></span>{name === 'AI' ? 'AI Assistant' : name}</button>)}</nav>
+    <dialog
+      ref={dialog}
+      data-closing={closing ? 'true' : undefined}
+      onCancel={e => { e.preventDefault(); closeDialog() }}
+      onClose={() => { setOpen(false); setClosing(false); setMounted(false); setPanelView('settings') }}
+      onClick={e => {
+        if (e.target !== e.currentTarget) return
+        const r = e.currentTarget.getBoundingClientRect()
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDialog()
+      }}
+      aria-label={panelView === 'profile' ? 'Profil' : 'Settings'}
+    >
+      {mounted && (
+        <div key={panelView} className="enter">
+          {panelView === 'profile'
+            ? <Profile s={s} setS={setS} back={() => setPanelView('settings')} close={closeDialog} account={account} />
+            : <Settings s={s} setS={setS} theme={theme} setTheme={setTheme} openProfile={() => setPanelView('profile')} close={closeDialog} />
+          }
+        </div>
+      )}
+    </dialog>
+    <nav aria-label="Menu utama">
+      <div className="nav-inner">
+        {Object.entries(ICONS).map(([name, I]) => {
+          const isCenter = name === 'AI'
+          return (
+            <button key={name} className={isCenter ? 'nav-center' : undefined} aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}>
+              <span className="navicon"><I size={isCenter ? 24 : 22} aria-hidden="true" /></span>
+              <span className="navlabel">{name}</span>
+            </button>
+          )
+        })}
+      </div>
+    </nav>
     {choice && <div className="scrim" role="dialog" aria-modal="true" aria-labelledby="sync-title"><div className="card max-w-sm">
       <h2 id="sync-title" className="mb-2 font-medium">Data apa yang dipakai?</h2>
       <p className="muted">Akun ini sudah punya data, dan perangkat ini juga punya data sendiri.</p>
       <button className="btn primary mt-3" onClick={() => choose('account')}>Pakai data akun</button>
       <button className="btn mt-2" onClick={() => choose('device')}>Pakai data perangkat ini (menggantikan akun)</button>
     </div></div>}
-    <Toaster position="bottom-center" offset={{ bottom: 88 }} mobileOffset={{ bottom: 88 }} />
+    <Toaster position="bottom-center" offset={{ bottom: 108 }} mobileOffset={{ bottom: 108 }} />
   </>
 }

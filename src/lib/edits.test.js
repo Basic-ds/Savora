@@ -89,3 +89,20 @@ test('usulan tanpa perubahan ditolak, tidak jadi kartu kosong', async () => {
   assert.equal(check(s, { id: '1', type: 'goal.set', payload: { name: s.goal.name, target: s.goal.target, have: s.goal.have } }).ok, false)
   assert.equal(check(s, { id: '2', type: 'goal.set', payload: { target: 2000000 } }).ok, true)
 })
+
+test('kategori baru, sinkron budgetAlloc, waktu transaksi, dan penolakan bills di profil', () => {
+  const s = seed()
+  const added = apply(s, { id: 'a1', type: 'tx.add', payload: { amt: 30000, type: 'keluar', cat: 'Belanja', note: 'sabun', d: ago(0) } }).state
+  const lastTx = added.tx.at(-1)
+  assert.equal(lastTx.cat, 'Belanja')
+  assert.match(lastTx.time, /^\d{2}:\d{2}$/)
+
+  const bRes = apply(s, { id: 'b1', type: 'budget.set', payload: { cat: 'Tagihan', amt: 250000 } })
+  assert.equal(bRes.state.budgetAlloc.Tagihan, 250000)
+  assert.equal(bRes.state.budget.Kuliah, 250000)
+  assert.equal(bRes.undo(bRes.state).budgetAlloc, undefined)
+  assert.equal(bRes.undo(bRes.state).budget.Kuliah, 150000)
+
+  assert.equal(check(s, { id: 'p1', type: 'profile.set', payload: { bills: 100000 } }).ok, false)
+  assert.equal(check(s, { id: 'p2', type: 'profile.set', payload: { monthly: 1700000 } }).ok, true)
+})

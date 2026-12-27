@@ -27,8 +27,38 @@ test('keterangan maksimal 20 karakter', async () => {
   assert.equal(cleanText('   '), '')
 })
 
-test('ID transaksi punya fallback saat randomUUID tidak tersedia', async () => {
-  const { newId } = await import('./data.js')
-  const id = newId({ getRandomValues: bytes => bytes.fill(0) })
-  assert.match(id, /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-8[\da-f]{3}-[\da-f]{12}$/)
+test('data lama membuang tagihan belum dibayar tanpa mengubah batas harian', async () => {
+  const { migrate, status, balance } = await import('./data.js')
+  const s = seed()
+  assert.equal('bills' in s, false)
+  const migrated = migrate({ ...s, bills: 250000 })
+  assert.equal('bills' in migrated, false)
+  const n = status({ ...s, bills: 250000 })
+  assert.equal(n.free, balance(s) + n.spent - s.goal.have - s.set)
+})
+
+test('mood maskot header berdasarkan persen batas harian', async () => {
+  const { dailyMood, ago } = await import('./data.js')
+  const make = (spent, limitTarget = 100000, days = 1, extra = {}) => ({
+    name: 'Test',
+    monthly: 1500000,
+    saldoBase: { amount: limitTarget * days, at: '2026-01-01T00:00:00.000Z' },
+    next: ago(-days),
+    set: 0,
+    goal: { name: 'Target', target: 1000000, have: 0, due: ago(-30) },
+    budget: {},
+    tx: spent > 0 ? [{ id: '1', d: ago(0), amt: spent, cat: 'Makan', type: 'keluar', at: '2026-01-02T00:00:00.000Z' }] : [],
+    ...extra,
+  })
+  assert.equal(dailyMood(make(0)).mood, 'tercapai')
+  assert.equal(dailyMood(make(49000)).mood, 'tercapai')
+  assert.equal(dailyMood(make(50000)).mood, 'senang')
+  assert.equal(dailyMood(make(79000)).mood, 'senang')
+  assert.equal(dailyMood(make(80000)).mood, 'waspada')
+  assert.equal(dailyMood(make(100000)).mood, 'waspada')
+  assert.equal(dailyMood(make(101000)).mood, 'panik')
+  assert.equal(dailyMood(make(0, 0)).mood, 'senang')
+  assert.equal(dailyMood(make(10000, 0)).mood, 'panik')
+  assert.equal(dailyMood(make(0, 100000, 0)).late, true)
+  assert.equal(dailyMood(make(0, 100000, 0)).mood, 'waspada')
 })

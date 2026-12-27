@@ -10,7 +10,8 @@ const STROKE = 24
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export function DonutChart({ items, totalValue, centerLabel, subLabel, emptyText, emptyAction }) {
-  const [active, setActive] = useState(null)
+  const [locked, setLocked] = useState(null)
+  const [hovered, setHovered] = useState(null)
   const sum = totalValue > 0 ? totalValue : items.reduce((a, i) => a + i.value, 0)
   const positiveCount = items.filter(i => i.value > 0).length
   const gap = positiveCount > 1 ? 3 : 0
@@ -25,8 +26,24 @@ export function DonutChart({ items, totalValue, centerLabel, subLabel, emptyText
     return slice
   })
 
-  const selected = slices.find(i => i.name === active) || null
-  const toggle = name => setActive(cur => (cur === name ? null : name))
+  const activeName = locked ?? hovered
+  const selected = slices.find(i => i.name === activeName) || null
+  const toggle = name => {
+    setHovered(null)
+    setLocked(cur => (cur === name ? null : name))
+  }
+  const onEnter = (e, name) => {
+    if (e.pointerType === 'mouse') setHovered(name)
+  }
+  const onLeave = (e, name) => {
+    if (e.pointerType === 'mouse') setHovered(cur => (cur === name ? null : cur))
+  }
+  const onSliceKey = (e, name) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      toggle(name)
+    }
+  }
   const displayTitle = selected ? selected.name : centerLabel
   const displayValue = selected ? rp(selected.value) : rp(sum)
   const displaySub = selected ? `${Math.round((selected.share || 0) * 100)}% dari total` : subLabel
@@ -75,9 +92,14 @@ export function DonutChart({ items, totalValue, centerLabel, subLabel, emptyText
                   strokeLinecap="butt"
                   className="donut-slice"
                   opacity={isDimmed ? 0.3 : 1}
-                  onMouseEnter={() => setActive(s.name)}
-                  onMouseLeave={() => setActive(null)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${s.name}: ${rp(s.value)} (${Math.round(s.share * 100)}%)`}
+                  aria-pressed={locked === s.name}
+                  onPointerEnter={e => onEnter(e, s.name)}
+                  onPointerLeave={e => onLeave(e, s.name)}
                   onClick={() => toggle(s.name)}
+                  onKeyDown={e => onSliceKey(e, s.name)}
                 />
               )
             })}
@@ -101,9 +123,9 @@ export function DonutChart({ items, totalValue, centerLabel, subLabel, emptyText
               type="button"
               className={'legend-row' + (isSelected ? ' is-active' : '')}
               style={{ '--k': s.color, opacity: isDimmed ? 0.55 : (s.value > 0 ? 1 : 0.72) }}
-              aria-pressed={isSelected}
-              onMouseEnter={() => setActive(s.name)}
-              onMouseLeave={() => setActive(null)}
+              aria-pressed={locked === s.name}
+              onPointerEnter={e => onEnter(e, s.name)}
+              onPointerLeave={e => onLeave(e, s.name)}
               onClick={() => toggle(s.name)}
             >
               <span className="legend-dot" style={{ background: s.color }} aria-hidden="true" />

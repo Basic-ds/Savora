@@ -1,19 +1,18 @@
 import { createServer } from 'node:http'
-import { CATS } from '../src/lib/data.js'
+import { ACTIVITY_CATS, CATS } from '../src/lib/data.js'
 import { run, context, PROMPT_VERSION } from './agent.js'
 import * as cache from './cache.js'
 import { authFromEnv } from './supabase.js'
-import { createGeminiCallLLM } from './gemini.js'
+import { createGeminiCaller } from './gemini.js'
 
 try { process.loadEnvFile() } catch (error) { if (error.code !== 'ENOENT') throw error }
 
 const port = Number(process.env.PORT) || 8787
 const auth = authFromEnv()
 const key = process.env.GEMINI_API_KEY
-const model = process.env.LLM_MODEL || 'gemini-3.5-flash-lite'
+const model = process.env.LLM_MODEL || 'gemini-helium'
 const fallback = process.env.LLM_FALLBACK || 'gemini-3.8-flash'
-const baseUrl = process.env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai'
-const callLLM = key ? createGeminiCallLLM({ apiKey: key, model, fallback, baseUrl }) : null
+const callLLM = key ? createGeminiCaller({ apiKey: key, model, fallback, logger: { log: console.log, warn: console.warn } }) : null
 let hits = []
 
 const send = (res, status, data) => {
@@ -43,7 +42,7 @@ function validState(state) {
       !Array.isArray(state.tx) || state.tx.length > 2000) return false
   return state.tx.every(transaction => transaction &&
     typeof transaction.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(transaction.d) &&
-    ['masuk', 'keluar', 'pindah'].includes(transaction.type) && CATS.includes(transaction.cat) &&
+    ['masuk', 'keluar', 'pindah'].includes(transaction.type) && [...CATS, ...ACTIVITY_CATS].includes(transaction.cat) &&
     Number.isFinite(transaction.amt) && typeof transaction.note === 'string' && transaction.note.length <= 500)
 }
 

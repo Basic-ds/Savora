@@ -137,7 +137,6 @@ export const Bar = ({ value, max, color, label }) => {
     </div>
   )
 }
-export const pct = (v, max) => max ? Math.round(v / max * 100) + '%' : '–'
 export const Row = ({ t, onDelete }) => {
   const isIncome = t.type === 'masuk'
   const label = t.note || (isIncome ? 'Pemasukan' : t.cat)

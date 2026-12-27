@@ -20,13 +20,15 @@ Tes logika: `npm test`. Build produksi: `npm run build`.
 
 Contoh CSV ada di `contoh.csv`. Data tersimpan di browser.
 Login/sinkronisasi Supabase opsional; pembacaan PDF DANA belum tersedia.
+Budget menyediakan perencana tabungan, sisihan manual, dan sisihan otomatis saat
+tanggal yang dipilih tiba; kebijakan saat saldo kurang dapat diatur di tab Tabungan.
 
 ## Asisten AI
 Jalankan `npm run server` di satu terminal untuk API (`127.0.0.1:8787`), lalu
 `npm run dev` di terminal lain untuk aplikasi. Vite meneruskan request `/api`
 ke API lokal. Salin `.env.example` ke `.env`, lalu isi `GEMINI_API_KEY`.
-`LLM_MODEL`, `LLM_FALLBACK`, dan `LLM_BASE_URL` dapat dipakai untuk mengatur
-model utama, model cadangan, dan endpoint kompatibel OpenAI. Jangan menaruh kunci
+`LLM_MODEL` dan `LLM_FALLBACK` dapat dipakai untuk mengatur model utama dan
+cadangan. Jangan menaruh kunci
 API dengan awalan `VITE_` karena nilainya akan masuk ke browser.
 
 Setiap panggilan model mencatat format `model: jumlah token, durasi ms`;

@@ -1,28 +1,49 @@
 @import "tailwindcss";
-:root { --ease: cubic-bezier(.23, 1, .32, 1); --bg:#F7F4EE; --card:#FDFBF7; --raise:#EFE9DF; --fg:#1F1B16; --mut:#5E554A; --pri:#1F735C; --on:#fff; --mint:#DDF3E9; --neg:#A8433D; --pos:#1F735C; --line:rgb(31 27 22 / .1); color-scheme: light }
-:root[data-theme="dark"] { --bg:#161513; --card:#1C1A18; --raise:#262421; --fg:#EFE9DE; --mut:#AAA398; --pri:#6FD0AE; --on:#10201A; --mint:#1F3A30; --neg:#F0A29D; --pos:#6FD0AE; --line:rgb(239 233 222 / .1); color-scheme: dark }
+:root { --ease: cubic-bezier(.23, 1, .32, 1); --bg:#E6F0EC; --bg-glow: rgb(31 115 92 / .11); --card:#FFFFFF; --raise:#DCECE5; --input:#EFF7F4; --input-line:rgb(22 76 61 / .18); --fg:#15241F; --mut:#4A635A; --pri:#1F735C; --on:#fff; --mint:#D6F2E5; --neg:#A8433D; --pos:#1F735C; --line:rgb(21 36 31 / .10); --card-shadow: 0 1px 2px rgb(18 62 49 / .05), 0 10px 26px rgb(18 62 49 / .06); --hero-bg: linear-gradient(145deg, #217D63 0%, #155644 100%); --hero-line: rgb(255 255 255 / .18); --hero-glow: rgb(191 227 212 / .20); --header-bg: linear-gradient(180deg, #0F3E31 0%, #092B22 100%); --header-line: rgb(255 255 255 / .12); --avatar-bg:#217D63; --avatar-hover:#289274; color-scheme: light }
+:root[data-theme="dark"] { --bg:#000000; --bg-glow: transparent; --card:#141C19; --raise:#1B2622; --input:#1D2B26; --input-line:rgb(111 208 174 / .22); --fg:#EAF4F0; --mut:#9AB8AD; --pri:#6FD0AE; --on:#0C1E17; --mint:#193A2E; --neg:#F0A29D; --pos:#6FD0AE; --line:rgb(214 242 229 / .12); --card-shadow: 0 1px 2px rgb(0 0 0 / .45), 0 12px 28px rgb(0 0 0 / .4); --hero-bg: linear-gradient(145deg, #77DCB9 0%, #4FB491 100%); --hero-line: rgb(14 30 24 / .16); --hero-glow: rgb(255 255 255 / .24); --header-bg: linear-gradient(180deg, #1E6350 0%, #154A3B 100%); --header-line: rgb(111 208 174 / .24); --avatar-bg:#0B3026; --avatar-hover:#104033; color-scheme: dark }
 @layer base {
   html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
-  body { background: var(--bg); color: var(--fg); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums }
+  body { background-color: var(--bg); background-image: radial-gradient(ellipse 95% 360px at 50% 0%, var(--bg-glow), transparent 72%); background-repeat: no-repeat; color: var(--fg); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums }
   button { cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 140ms var(--ease) }
   button:active { transform: scale(.97) }
   :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
-  h1 { @apply mb-4 text-2xl font-medium }
+  h1 { @apply mb-4 text-2xl font-medium; letter-spacing: -0.02em; text-wrap: balance }
 }
 @layer components {
-  header { @apply flex items-center justify-between rounded-b-3xl text-white; background: #123D31; padding: calc(12px + env(safe-area-inset-top)) max(16px, calc(50% - 430px)) 12px }
+  header { @apply flex items-center justify-between rounded-b-3xl text-white; background: var(--header-bg); border-bottom: 1px solid var(--header-line); padding: calc(12px + env(safe-area-inset-top)) max(16px, calc(50% - 430px)) 14px; box-shadow: 0 8px 24px rgb(9 43 34 / .24) }
   header :focus-visible { outline-color: #DDF3E9 }
-  .tagline { @apply block text-xs; color: #BFE3D4 }
+  .tagline { @apply block text-xs; color: #BFE3D4; letter-spacing: .01em }
   .savi svg { @apply block size-13 }
-  .avatar { @apply grid size-12 place-items-center rounded-full; background: #1F735C }
+  .savi-anchor { position: relative; display: flex; align-items: center; gap: 12px }
+  .savi-btn { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0; border-radius: 14px; line-height: 0; transition: transform 140ms var(--ease) }
+  .savi-btn:hover { transform: scale(1.04) }
+  .savi-btn:active { transform: scale(.96) }
+  .savi-pop { position: absolute; top: calc(100% + 10px); left: 0; z-index: 40; display: flex; align-items: baseline; gap: 6px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 13.5px; line-height: 1.25; white-space: nowrap; box-shadow: 0 12px 30px rgb(0 0 0 / .2); transform-origin: top left; opacity: 0; transform: scale(.95) translateY(-4px); pointer-events: none; transition: opacity 150ms var(--ease), transform 150ms var(--ease) }
+  .savi-pop[data-open="true"] { opacity: 1; transform: none; pointer-events: auto }
+  .savi-pop-title { font-weight: 500; color: var(--k) }
+  .savi-pop-sep { color: var(--mut) }
+  .savi-pop-pct { font-weight: 500; color: var(--fg) }
+  .avatar { @apply grid size-12 place-items-center rounded-full; background: var(--avatar-bg); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18), 0 2px 8px rgb(0 0 0 / .22); transition: transform 140ms var(--ease), background 140ms var(--ease) }
+  .avatar:hover { background: var(--avatar-hover) }
   .header-actions { @apply flex items-center gap-2 }
-  .theme-toggle { background: #2A5B4D }
-  main { @apply mx-auto max-w-[430px] px-4 pt-4; padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+  main { @apply mx-auto max-w-[430px] px-4 pt-5; padding-bottom: calc(112px + env(safe-area-inset-bottom)) }
+  .page-head { margin-bottom: 14px }
+  .page-head h1 { margin-bottom: 0 }
+  .page-kicker { font-size: 13px; color: var(--mut); margin-bottom: 2px; line-height: 1.3 }
   .grid-cards { @apply grid gap-x-4 }
-  .card { @apply mb-4 block min-w-0 rounded-2xl border p-5; background: var(--card); border-color: var(--line) }
-  .hero { @apply rounded-[20px] border-0; background: var(--pri); color: var(--on) }
+  .card { @apply mb-4 block min-w-0 rounded-2xl border p-5; background: var(--card); border-color: var(--line); box-shadow: var(--card-shadow) }
+  .hero { @apply relative overflow-hidden rounded-[20px] border-0; background: var(--hero-bg); color: var(--on); box-shadow: 0 10px 26px color-mix(in srgb, var(--pri) 26%, transparent) }
+  .hero::before { content: ""; position: absolute; right: -44px; top: -48px; width: 170px; height: 170px; border-radius: 999px; background: radial-gradient(circle, var(--hero-glow) 0%, transparent 70%); pointer-events: none }
+  .hero > * { position: relative }
+  .hero-label { display: block; font-size: 13px; opacity: .88; letter-spacing: .01em }
+  .hero-val { margin-top: 4px; font-size: clamp(1.95rem, 6vw, 2.35rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.025em }
+  .hero-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hero-line); font-size: 13.5px; line-height: 1.35 }
+  .hero-status { opacity: .94 }
+  .hero-status b, .hero-short b { font-weight: 500 }
+  .hero-days { font-size: 12.5px; opacity: .85; white-space: nowrap }
+  .hero-short { margin-top: 6px; font-size: 13px; opacity: .92 }
   .mint { @apply border-0; background: var(--raise) } /* kartu pendukung tanpa warna aksen */
-  .tint { background: color-mix(in srgb, var(--k) 9%, var(--card)); border-color: color-mix(in srgb, var(--k) 30%, transparent) } /* kartu dengan warna aksen */
+  .tint { background: color-mix(in srgb, var(--k) 9%, var(--card)); border-color: color-mix(in srgb, var(--k) 26%, transparent) } /* kartu dengan warna aksen */
   .big { @apply text-3xl font-medium }
   .row { @apply flex items-center justify-between gap-2 py-2 }
   .row > button { min-width: 44px; min-height: 44px } /* area sentuh */
@@ -30,34 +51,79 @@
   .neg { color: var(--neg) }
   .pos { color: var(--pos) }
   /* tombol sekunder: latar lebih pekat daripada tinta kartu (20% vs 9%), warnanya mengikuti kartu; di luar kartu berwarna memakai hijau Savora */
-  .btn { @apply min-h-12 w-full rounded-[10px] border px-4 font-medium; background: color-mix(in srgb, var(--k, var(--pri)) 20%, var(--card)); border-color: color-mix(in srgb, var(--k, var(--pri)) 45%, transparent) }
-  .primary, .seg [aria-pressed="true"] { background: var(--pri); color: var(--on) }
+  .btn { @apply min-h-12 w-full rounded-[10px] border px-4 font-medium; background: color-mix(in srgb, var(--k, var(--pri)) 20%, var(--card)); border-color: color-mix(in srgb, var(--k, var(--pri)) 45%, transparent); transition: transform 140ms var(--ease), background 140ms var(--ease), filter 140ms var(--ease) }
+  .btn:hover { filter: brightness(0.98) }
+  .primary, .seg [aria-pressed="true"] { background: var(--pri); color: var(--on); border-color: var(--pri); box-shadow: 0 3px 10px color-mix(in srgb, var(--pri) 24%, transparent) }
+  .primary:hover, .seg [aria-pressed="true"]:hover { filter: brightness(1.05) }
   .seg { @apply mb-4 flex gap-2 }
   .seg .btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; font-size: 14px; line-height: 1.25 }
   .field { @apply mb-2 block text-sm; color: var(--mut) }
-  input, select { @apply mt-1 min-h-12 w-full min-w-0 rounded-[10px] border px-4 text-base; background: var(--card); color: var(--fg); border-color: var(--line) }
+  input, select { @apply mt-1 min-h-12 w-full min-w-0 rounded-[10px] border px-4 text-base; background: var(--input); color: var(--fg); border-color: var(--input-line); transition: background 140ms var(--ease), border-color 140ms var(--ease), box-shadow 140ms var(--ease) }
+  input:hover, select:hover { border-color: color-mix(in srgb, var(--pri) 42%, var(--input-line)) }
+  input:focus, select:focus { outline: none; background: var(--card); border-color: var(--pri); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent) }
   input[aria-invalid="true"] { border-color: var(--neg) }
+  input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neg) 18%, transparent) }
   input[aria-invalid="true"]:focus-visible { outline-color: var(--neg) }
   input[type="file"] { @apply py-2 }
   .money { @apply relative mt-1 block }
-  .money::before { content: "Rp"; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--mut); pointer-events: none }
+  .money::before { content: "Rp"; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 16px; color: color-mix(in srgb, var(--pri) 68%, var(--mut)); font-weight: 500; pointer-events: none }
   .money input { @apply mt-0 pl-12 }
   .bar { @apply h-3.5 overflow-hidden rounded-full; background: var(--line) }
   .bar div { height: 100%; border-radius: inherit }
+  .flow-bar { display: flex; height: 12px; width: 100%; gap: 2px; margin: 4px 0 8px; overflow: hidden; border-radius: 999px; background: var(--line) }
+  .flow-seg { height: 100%; min-width: 0; border-radius: inherit }
+  .flow-seg.in { background: var(--pos) }
+  .flow-seg.out { background: var(--neg) }
   .dot { @apply mr-2 inline-block size-3 rounded-full }
-  nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t px-1 pt-2; background: var(--card); border-color: var(--line); padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
-  nav button { @apply flex max-w-48 flex-1 flex-col items-center rounded-[10px] py-1 text-xs; color: var(--mut) }
+  nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: var(--line); overflow: visible; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 22px rgb(0 0 0 / .06) }
+  .nav-inner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; width: 100%; max-width: 560px }
+  nav button { @apply relative flex min-h-12 flex-col items-center justify-end gap-1 rounded-[10px] py-1 text-xs; color: var(--mut); transition: color 150ms var(--ease), transform 140ms var(--ease) }
   nav button[aria-current="page"] { color: var(--pri) }
-  .navicon { @apply grid h-8 w-12 place-items-center rounded-full; transition: transform 150ms var(--ease) }
-  nav [aria-current="page"] .navicon { background: var(--mint); transform: scale(1.08) }
+  nav button[aria-current="page"] .navlabel { font-weight: 500 }
+  .navicon { @apply grid size-8 place-items-center rounded-full; transition: transform 150ms var(--ease), background 150ms var(--ease), box-shadow 150ms var(--ease) }
+  .navlabel { white-space: nowrap; line-height: 1.2 }
+  nav button:not(.nav-center)[aria-current="page"] .navicon { transform: scale(1.06) }
+  .nav-center .navicon { width: 58px; height: 58px; margin-top: -28px; margin-bottom: 1px; background: var(--pri); color: var(--on); border: 4px solid var(--card); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 6px 16px color-mix(in srgb, var(--pri) 34%, transparent) }
+  .nav-center[aria-current="page"] .navicon { transform: scale(1.06); box-shadow: inset 0 1px 0 rgb(255 255 255 / .24), 0 0 0 2px color-mix(in srgb, var(--pri) 42%, transparent), 0 8px 20px color-mix(in srgb, var(--pri) 40%, transparent) }
+  .nav-center:active { transform: none }
+  .nav-center:active .navicon { transform: scale(.94) }
   .tile { @apply grid size-8 shrink-0 place-items-center rounded-[10px]; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent) }
   .bubble { @apply max-w-[88%] rounded-2xl border p-3 whitespace-pre-wrap; background: var(--card); border-color: var(--line) }
   .bubble.user { @apply self-end; background: var(--pri); color: var(--on) }
   .chip { @apply flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-sm; background: var(--mint) }
-  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-[20px] p-4 opacity-0; background: var(--bg); color: var(--fg); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms var(--ease), transform 150ms var(--ease), display 150ms allow-discrete, overlay 150ms allow-discrete }
+  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-[20px] border p-4 opacity-0; background: var(--bg); color: var(--fg); border-color: var(--line); box-shadow: 0 18px 44px rgb(0 0 0 / .22); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms var(--ease), transform 150ms var(--ease) }
   dialog[open] { opacity: 1; transform: none }
+  dialog[open][data-closing="true"] { opacity: 0; transform: scale(.95); pointer-events: none }
   @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }
-  dialog::backdrop { background: #0008 }
+  dialog::backdrop { background-color: rgb(0 0 0 / 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transition: background-color 150ms var(--ease), backdrop-filter 150ms var(--ease), -webkit-backdrop-filter 150ms var(--ease) }
+  dialog[open]::backdrop { background-color: rgb(0 0 0 / .46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px) }
+  dialog[open][data-closing="true"]::backdrop { background-color: rgb(0 0 0 / 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px) }
+  @starting-style { dialog[open]::backdrop { background-color: rgb(0 0 0 / 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px) } }
+  .dialog-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px }
+  .dialog-head h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; flex: 1; min-width: 0 }
+  .dialog-icon-btn { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin-right: -8px; border-radius: 10px; color: var(--fg); transition: background 140ms var(--ease) }
+  .dialog-back-btn { margin-right: 0; margin-left: -8px }
+  .dialog-icon-btn:hover, .dialog-icon-btn:active { background: color-mix(in srgb, var(--fg) 8%, transparent) }
+  .settings-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 14px 16px; text-align: left; transition: transform 140ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease) }
+  .settings-link:hover { border-color: color-mix(in srgb, var(--k) 55%, transparent); background: color-mix(in srgb, var(--k) 13%, var(--card)) }
+  .settings-link-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0 }
+  .settings-link-title { font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--fg) }
+  .settings-link-sub { font-size: 13px; line-height: 1.25; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .submenu-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin-top: 14px; padding: 12px 12px 2px; margin-inline: -12px; width: calc(100% + 24px); border-top: 1px solid color-mix(in srgb, var(--k, var(--line)) 22%, var(--line)); border-radius: 0 0 10px 10px; text-align: left; transition: background 140ms var(--ease) }
+  .submenu-row:hover, .submenu-row:active { background: color-mix(in srgb, var(--k, var(--pri)) 10%, transparent) }
+  .autosave-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; text-align: left; cursor: pointer }
+  .switch-body { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+  .switch-title { font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--fg) }
+  .switch-sub { font-size: 13px; line-height: 1.3; color: var(--mut) }
+  .switch-track { position: relative; flex-shrink: 0; width: 48px; height: 28px; border-radius: 999px; background: var(--line); transition: background 150ms var(--ease) }
+  .switch-thumb { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px; background: var(--card); box-shadow: 0 2px 5px rgb(0 0 0 / .18); transition: transform 150ms var(--ease) }
+  .switch-row[aria-checked="true"] .switch-track { background: var(--pri) }
+  .switch-row[aria-checked="true"] .switch-thumb { transform: translateX(20px) }
+  .autosave-preview { margin-top: 12px; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--k, var(--pri)) 28%, transparent); background: color-mix(in srgb, var(--k, var(--pri)) 8%, var(--card)); font-size: 13px; line-height: 1.4; color: var(--fg) }
+  .autosave-preview-lines { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px }
+  .autosave-preview-lines > span { min-width: 0 }
+  .settings-chevron { flex-shrink: 0; color: var(--mut) }
   .enter { animation: enter 150ms var(--ease) }
   .fade { animation: fade 200ms var(--ease) }
   .tx-list { margin-top: 4px }
@@ -67,9 +133,10 @@
   .row-del:hover, .row-del:active { color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, transparent) }
   .picker-group { @apply mb-3.5 }
   .type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px }
-  .type-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.2; text-align: center; transition: transform 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
+  .type-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--input-line); background: var(--input); color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.2; text-align: center; transition: transform 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
+  .type-btn:hover { border-color: color-mix(in srgb, var(--k) 45%, var(--input-line)) }
   .type-btn svg { flex-shrink: 0; color: var(--k) }
-  .type-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 16%, var(--card)); border-color: var(--k); color: var(--fg) }
+  .type-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 18%, var(--card)); border-color: var(--k); color: var(--fg) }
   .cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px }
   .cat-card { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 8px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--k) 26%, transparent); background: color-mix(in srgb, var(--k) 8%, var(--card)); color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.25; text-align: left; transition: transform 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
   .cat-icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); transition: background 140ms var(--ease), color 140ms var(--ease) }
@@ -80,7 +147,8 @@
   .donut-layout { display: grid; gap: 16px; align-items: center; justify-items: center }
   .donut-wrap { position: relative; width: 204px; height: 204px }
   .donut-svg { width: 100%; height: 100%; display: block }
-  .donut-slice { cursor: pointer; transition: opacity 150ms var(--ease), stroke-width 150ms var(--ease) }
+  .donut-slice { cursor: pointer; outline: none; transition: opacity 150ms var(--ease), stroke-width 150ms var(--ease) }
+  .donut-slice:focus, .donut-slice:focus-visible { outline: none }
   .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 32px; pointer-events: none }
   .donut-label { font-size: 12px; color: var(--mut); line-height: 1.2; max-width: 100% }
   .donut-value { font-size: 19px; font-weight: 500; line-height: 1.25; margin-top: 2px; white-space: nowrap }
@@ -119,6 +187,8 @@
 @media (min-width: 700px) { main { max-width: 892px } .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start } .catat-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) } .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) } .donut-layout { grid-template-columns: 220px minmax(0, 1fr); justify-items: stretch; gap: 20px } .span-2 { grid-column: 1 / -1 } }
 @media (max-width: 479px) {
   h1 { margin-bottom: 12px }
+  nav button { font-size: 11px; padding-left: 1px; padding-right: 1px }
+  .nav-center .navicon { width: 54px; height: 54px; margin-top: -26px }
   .card { padding: 16px; margin-bottom: 12px }
   .seg { gap: 6px; margin-bottom: 12px }
   .seg .btn { min-height: 44px; padding: 8px 6px; font-size: 12.5px; gap: 4px }
@@ -133,7 +203,7 @@
   .daily-stat-val { font-size: 13px }
 }
 @media (max-width: 359px) { .tagline { display: none } .big { font-size: 1.5rem } .row { flex-wrap: wrap } .card { padding: 12px } .cat-card { gap: 7px; padding: 8px 7px; font-size: 12px } .cat-icon { width: 26px; height: 26px } .type-grid { grid-template-columns: 1fr } .daily-stats { grid-template-columns: 1fr } .daily-stat-end { align-items: flex-start; text-align: left } }
-@media (orientation: landscape) and (max-height: 500px) { header { padding-top: 4px; padding-bottom: 4px } nav { padding-top: 2px } nav button { flex-direction: row; justify-content: center; gap: 6px; min-height: 44px } }
+@media (orientation: landscape) and (max-height: 500px) { header { padding-top: 4px; padding-bottom: 4px } nav { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)) } nav button { flex-direction: row; justify-content: center; gap: 6px; min-height: 44px } .nav-center .navicon { width: 44px; height: 44px; margin-top: -12px; margin-bottom: 0; border-width: 3px } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 /* notifikasi Sonner mengikuti tema; di luar @layer agar mengalahkan gaya bawaannya */
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] { background: var(--mint); color: var(--fg); border: 1px solid var(--pri); border-radius: 16px; font-family: inherit }

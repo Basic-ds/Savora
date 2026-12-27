@@ -1,6 +1,6 @@
 export const CATS = ['Makan', 'Transport', 'Kuliah', 'Hiburan', 'Lainnya']
 export const ACTIVITY_CATS = ['Makan & Minum', 'Transport', 'Belanja', 'Tagihan', 'Hiburan', 'Lainnya']
-export const COLORS = ['#27866B', '#3B78B8', '#7C5CB8', '#C4544D', '#A87415']
+export const COLORS = ['#27866B', '#3B78B8', '#7C5CB8', '#C4544D', '#D9B300']
 export const CAT_COLORS = {
   'Makan & Minum': '#27866B',
   Makan: '#27866B',
@@ -9,9 +9,9 @@ export const CAT_COLORS = {
   Tagihan: '#7C5CB8',
   Kuliah: '#7C5CB8',
   Hiburan: '#C4544D',
-  Lainnya: '#A87415',
+  Lainnya: '#D9B300',
 }
-export const catColor = c => CAT_COLORS[c] || COLORS[CATS.indexOf(c)] || '#A87415'
+export const catColor = c => CAT_COLORS[c] || COLORS[CATS.indexOf(c)] || '#D9B300'
 export const budgetCat = c => c === 'Makan & Minum' ? 'Makan' : (c === 'Belanja' || c === 'Tagihan' ? 'Lainnya' : (CATS.includes(c) ? c : 'Lainnya'))
 const DAY = 864e5, KEY = 'savora1'
 const ymd = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
@@ -23,6 +23,7 @@ export const txTime = t => {
   return ''
 }
 export const rp = n => (n < 0 ? '−' : '') + 'Rp' + Math.abs(Math.round(n)).toLocaleString('id-ID')
+export const pct = (v, max) => max ? Math.round(v / max * 100) + '%' : '–'
 // rupiah bulat: titik hanya pemisah ribuan, koma dan huruf dibuang
 export const money = v => { const s = String(v), d = s.replace(/\D/g, '').slice(0, 12); return d ? (s.trim()[0] === '-' ? '-' : '') + Number(d).toLocaleString('id-ID') : '' }
 export const toNum = v => Number(money(v).replace(/\./g, ''))
@@ -32,16 +33,7 @@ export const words = n => {
   const q = Math.round(x / u * 100) / 100
   return (q * u !== x ? 'sekitar ' : '') + (n < 0 ? 'minus ' : '') + q.toLocaleString('id-ID') + ' ' + w
 }
-export const newId = (cryptoApi = globalThis.crypto) => {
-  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID()
-  const bytes = new Uint8Array(16)
-  if (typeof cryptoApi?.getRandomValues === 'function') cryptoApi.getRandomValues(bytes)
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
-  bytes[6] = (bytes[6] & 0x0f) | 0x40
-  bytes[8] = (bytes[8] & 0x3f) | 0x80
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
+const newId = () => globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
 const tx = (n, amt, cat, note, type = 'keluar') => ({ id: newId(), d: ago(n), amt, cat, note, type })
 export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), set: 100000,
   goal: { name: 'Laptop bekas', target: 3000000, have: 200000, due: ago(-168) },
@@ -53,8 +45,23 @@ export const NAME_MAX = 20
 export const TEXT_MAX = 20
 export const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() || 'Mahasiswa'
 export const cleanText = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX).trim()
-// Tagihan belum dibayar sudah dihapus dari aplikasi; data lama membuangnya
-export const migrate = s => { delete s.bills; if (!s.saldoBase) { s.saldoBase = { amount: Number(s.saldo) || 0, at: new Date().toISOString() }; delete s.saldo } return s }
+export const migrate = s => {
+  if (!s.saldoBase) { s.saldoBase = { amount: Number(s.saldo) || 0, at: new Date().toISOString() }; delete s.saldo }
+  delete s.bills
+  if (s.autoSave && typeof s.autoSave === 'object') {
+    s.autoSave = {
+      enabled: Boolean(s.autoSave.enabled),
+      amount: Math.max(0, Number(s.autoSave.amount) || 0),
+      source: 'saldo',
+      dateMode: s.autoSave.dateMode === 'custom' ? 'custom' : 'next',
+      dueDate: typeof s.autoSave.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.autoSave.dueDate) ? s.autoSave.dueDate : (s.next || ago(-14)),
+      onShortage: ['partial', 'skip', 'ask'].includes(s.autoSave.onShortage) ? s.autoSave.onShortage : 'partial',
+      lastRunFor: typeof s.autoSave.lastRunFor === 'string' ? s.autoSave.lastRunFor : null,
+      pending: s.autoSave.pending && typeof s.autoSave.pending === 'object' ? s.autoSave.pending : null,
+    }
+  }
+  return s
+}
 export const load = () => { try { return migrate(JSON.parse(localStorage.getItem(KEY)) || seed()) } catch { return seed() } }
 export const store = s => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* penyimpanan diblokir */ } }
 export const total = (s, type, days, cat, skip = 0) => s.tx.filter(t => t.type === type && (!cat || t.cat === cat) && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
@@ -76,28 +83,77 @@ export const toLegacyBudget = alloc => ({
   Hiburan: Number(alloc.Hiburan) || 0,
   Lainnya: (Number(alloc.Belanja) || 0) + (Number(alloc.Lainnya) || 0),
 })
-export const budgetSpent = (s, cat, days = 30, skip = 0) => s.tx.filter(t => t.type === 'keluar' && budgetCat(t.cat) === cat && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
+export function budgetSavings(s) {
+  const savedForPeriod = (s.tx || []).filter(t => !t.deleted && t.autoSave && t.type === 'keluar' && t.periodFor && t.periodFor === s.next).reduce((a, t) => a + t.amt, 0)
+  const targetDate = s.autoSave?.dateMode === 'custom' && s.autoSave.dueDate ? s.autoSave.dueDate : s.next
+  const autoSavedThisTarget = s.autoSave?.enabled && s.autoSave.lastRunFor === targetDate
+    ? (Number(s.autoSave.amount) || Number(s.set) || 0)
+    : 0
+  return Math.max(Number(s.set) || 0, savedForPeriod, autoSavedThisTarget)
+}
+export function budgetBase(s) {
+  const monthly = Number(s.monthly) || 0
+  return s.deductBudget ? Math.max(0, monthly - budgetSavings(s)) : monthly
+}
+export function effectiveBudgetAlloc(s) {
+  const alloc = budgetAlloc(s)
+  if (!s.deductBudget) return alloc
+  const rawTotal = ACTIVITY_CATS.reduce((a, c) => a + (alloc[c] || 0), 0)
+  const sav = budgetSavings(s)
+  if (rawTotal <= 0 || sav <= 0) return alloc
+  const target = Math.max(0, rawTotal - sav)
+  if (target === 0) return Object.fromEntries(ACTIVITY_CATS.map(c => [c, 0]))
+  const ratio = target / rawTotal
+  const out = {}
+  const nonZero = ACTIVITY_CATS.filter(c => (alloc[c] || 0) > 0)
+  let remaining = target
+  nonZero.forEach((c, idx) => {
+    const val = idx === nonZero.length - 1 ? remaining : Math.floor((alloc[c] || 0) * ratio)
+    out[c] = Math.max(0, val)
+    remaining -= out[c]
+  })
+  ACTIVITY_CATS.forEach(c => { if (!(c in out)) out[c] = 0 })
+  return out
+}
+export const budgetSpent = (s, cat, days = 30, skip = 0) => s.tx.filter(t => !t.deleted && !t.autoSave && t.type === 'keluar' && budgetCat(t.cat) === cat && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
 export const activityCat = c => c === 'Makan' ? 'Makan & Minum' : (ACTIVITY_CATS.includes(c) ? c : 'Lainnya')
-export const activitySpent = (s, cat, days = 30, skip = 0) => s.tx.filter(t => !t.deleted && t.type === 'keluar' && activityCat(t.cat) === cat && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
+export const activitySpent = (s, cat, days = 30, skip = 0) => s.tx.filter(t => !t.deleted && !t.autoSave && t.type === 'keluar' && activityCat(t.cat) === cat && t.d > ago(days) && t.d <= ago(skip)).reduce((a, t) => a + t.amt, 0)
 export function spentByCat(s, days = 30) {
   const map = new Map(ACTIVITY_CATS.map(c => [c, 0]))
   for (const t of s.tx) {
-    if (t.deleted || t.type !== 'keluar' || t.d <= ago(days) || t.d > ago(0)) continue
+    if (t.deleted || t.autoSave || t.type !== 'keluar' || t.d <= ago(days) || t.d > ago(0)) continue
     const key = activityCat(t.cat)
     map.set(key, (map.get(key) || 0) + t.amt)
   }
   return ACTIVITY_CATS.map(name => ({ name, value: map.get(name) || 0, color: catColor(name) })).sort((a, b) => b.value - a.value)
 }
 export function status(s) {
-  const spent = s.tx.filter(t => t.d === ago(0) && t.type === 'keluar' && !t.imp).reduce((a, t) => a + t.amt, 0)
+  const spent = s.tx.filter(t => !t.deleted && !t.autoSave && t.d === ago(0) && t.type === 'keluar' && !t.imp).reduce((a, t) => a + t.amt, 0)
+  const autoSaved = s.tx.filter(t => !t.deleted && t.autoSave && t.type === 'keluar').reduce((a, t) => a + t.amt, 0)
+  const savedForPeriod = s.tx.filter(t => !t.deleted && t.autoSave && t.type === 'keluar' && t.periodFor && t.periodFor === s.next).reduce((a, t) => a + t.amt, 0)
+  const reserve = s.deductSet === false ? 0 : Math.max(0, (s.set || 0) - savedForPeriod)
   const diff = Math.round((new Date(s.next) - new Date(ago(0))) / DAY), days = Math.max(1, diff)
-  const free = balance(s) + spent - s.goal.have - s.set
+  const free = balance(s) + spent - Math.max(0, s.goal.have - autoSaved) - reserve
   return { spent, days, free, late: !(diff > 0), limit: Math.max(0, Math.floor(free / days)), short: Math.max(0, -free) }
 }
 export function mood(s) {
   const n = status(s), r = (u, m) => m > 0 ? u / m : u > 0 ? 2 : 0
   const worst = Math.max(r(n.spent, n.limit), ...CATS.map(c => r(budgetSpent(s, c, 30), s.budget[c])))
   return n.short || worst > 1 ? 'panik' : worst >= .8 ? 'waspada' : s.goal.target && s.goal.have >= s.goal.target ? 'tercapai' : 'senang'
+}
+// mood khusus ikon maskot header: murni mengikuti persen terpakainya batas harian
+export function dailyMood(s) {
+  const n = status(s), left = n.limit - n.spent
+  if (n.late) return { mood: 'waspada', label: 'Perlu diperbarui', pct: null, spent: n.spent, limit: n.limit, left, late: true, accent: '#D0743C', message: 'Perbarui tanggal uang saku di Budget.' }
+  if (n.limit <= 0) {
+    if (n.spent > 0) return { mood: 'panik', label: 'Lewat batas', pct: null, spent: n.spent, limit: 0, left, late: false, accent: '#C4544D', message: `Pengeluaran hari ini melewati batas ${rp(0)}.` }
+    return { mood: 'senang', label: 'Aman', pct: 0, spent: 0, limit: 0, left: 0, late: false, accent: '#3B8A5B', message: 'Belum ada pengeluaran hari ini.' }
+  }
+  const raw = (n.spent / n.limit) * 100, pct = Math.round(raw)
+  if (raw < 50) return { mood: 'tercapai', label: 'Sangat hemat', pct, spent: n.spent, limit: n.limit, left, late: false, accent: '#27866B', message: `Masih aman sisa ${rp(left)} hari ini.` }
+  if (raw < 80) return { mood: 'senang', label: 'Aman', pct, spent: n.spent, limit: n.limit, left, late: false, accent: '#3B8A5B', message: `Masih aman sisa ${rp(left)} hari ini.` }
+  if (raw <= 100) return { mood: 'waspada', label: 'Waspada', pct, spent: n.spent, limit: n.limit, left, late: false, accent: '#D0743C', message: left > 0 ? `Mendekati batas, sisa ${rp(left)} hari ini.` : 'Pas di batas harian hari ini.' }
+  return { mood: 'panik', label: 'Lewat batas', pct, spent: n.spent, limit: n.limit, left, late: false, accent: '#C4544D', message: `Lewat batas harian sebesar ${rp(-left)}.` }
 }
 // transaksi tanpa waktu buat (data lama) dan transaksi impor tidak mengubah saldo; yang dihapus diabaikan
 export const balance = s => s.saldoBase.amount + s.tx.reduce((sum, t) => sum + (!t.deleted && (t.at || '') >= s.saldoBase.at ? flow(t, 1) : 0), 0)

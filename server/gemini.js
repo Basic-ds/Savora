@@ -1,48 +1,164 @@
-export function createGeminiCallLLM({
-  apiKey,
-  model,
-  fallback,
-  baseUrl = 'https://generativelanguage.googleapis.com/v1beta/openai',
-  fetchImpl = globalThis.fetch,
-  logger = console,
+import { GoogleGenAI } from '@google/genai'
+import { ACTIVITY_CATS } from '../src/lib/data.js'
+
+const DEFAULT_MODEL = 'gemini-helium'
+
+const PATCH_SCHEMA = {
+  type: 'object',
+  properties: {
+    amt: { type: 'integer', minimum: 1 },
+    type: { type: 'string', enum: ['masuk', 'keluar', 'pindah'] },
+    cat: { type: 'string', enum: ACTIVITY_CATS },
+    note: { type: 'string' },
+    d: { type: 'string' },
+  },
+}
+
+let cachedClient = null
+let cachedKey = null
+
+export function getGeminiClient(apiKey = process.env.GEMINI_API_KEY) {
+  if (!apiKey) return null
+  if (cachedClient && cachedKey === apiKey) return cachedClient
+  cachedKey = apiKey
+  cachedClient = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  })
+  return cachedClient
+}
+
+function toGeminiTools(tools = []) {
+  return tools.map(t => {
+    const fn = t.function || t
+    const rawProps = fn.parameters?.properties || {}
+    const properties = {}
+    for (const [k, v] of Object.entries(rawProps)) {
+      properties[k] = v?.type === 'object' && (!v.properties || !Object.keys(v.properties).length)
+        ? PATCH_SCHEMA
+        : v
+    }
+    const decl = {
+      type: 'function',
+      name: fn.name,
+      description: fn.description || '',
+    }
+    if (Object.keys(properties).length) {
+      const required = (fn.parameters?.required || []).filter(r => r in properties)
+      decl.parameters = {
+        type: 'object',
+        properties,
+        ...(required.length ? { required } : {}),
+      }
+    }
+    return decl
+  })
+}
+
+export function createGeminiCaller({
+  apiKey = process.env.GEMINI_API_KEY,
+  model = process.env.LLM_MODEL || DEFAULT_MODEL,
+  fallback = process.env.LLM_FALLBACK,
+  client,
+  logger = console.log,
   now = Date.now,
 } = {}) {
-  if (!apiKey) throw new Error('GEMINI_API_KEY is required')
-  if (typeof fetchImpl !== 'function') throw new Error('Fetch API is unavailable')
+  const ai = client || getGeminiClient(apiKey)
+  if (!ai) return null
 
-  const models = [...new Set([model, fallback].filter(Boolean))]
-  const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`
+  const msgSteps = new WeakMap()
+  const callNames = new Map()
 
-  return async (body, event = () => {}) => {
-    let lastError
-    for (const currentModel of models) {
-      const started = now()
-      try {
-        const response = await fetchImpl(endpoint, {
-          method: 'POST',
-          signal: AbortSignal.timeout(8000),
-          headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ model: currentModel, reasoning_effort: 'low', ...body }),
-        })
-        if (!response.ok) {
-          const reason = (await response.text()).replace(/[\r\n]+/g, ' ').slice(0, 120)
-          const error = Object.assign(new Error(`LLM ${response.status}: ${reason}`), { status: response.status })
-          if (response.status !== 429 && response.status < 500) throw error
-          lastError = error
-        } else {
-          const data = await response.json()
-          const message = data.choices?.[0]?.message
-          if (!message) throw new Error('LLM response has no message')
-          logger.log(`${currentModel}: ${data.usage?.total_tokens ?? '?'} token, ${now() - started} ms`)
-          if (currentModel !== models[0]) event(`model cadangan: ${currentModel}`)
-          return message
-        }
-      } catch (error) {
-        if (error.status && error.status !== 429 && error.status < 500) throw error
-        lastError = error
+  return async function callLLM({ tools = [], messages = [] }, event = () => {}) {
+    const systemParts = []
+    const input = []
+
+    for (const m of messages) {
+      if (m.role === 'system') {
+        if (m.content) systemParts.push(String(m.content))
+        continue
       }
-      logger.warn(`${currentModel} gagal: ${String(lastError?.message || 'request failed').slice(0, 120)}`)
+      if (m.role === 'user') {
+        input.push({ type: 'user_input', content: [{ type: 'text', text: String(m.content || '') }] })
+        continue
+      }
+      if (m.role === 'assistant') {
+        const raw = msgSteps.get(m)
+        if (raw?.length) {
+          input.push(...raw)
+        } else if (m.content) {
+          input.push({ type: 'model_output', content: [{ type: 'text', text: String(m.content) }] })
+        }
+        continue
+      }
+      if (m.role === 'tool') {
+        input.push({
+          type: 'function_result',
+          call_id: m.tool_call_id,
+          name: callNames.get(m.tool_call_id) || 'tool',
+          result: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? {}),
+        })
+      }
     }
-    throw lastError || new Error('LLM tidak tersedia')
+
+    const req = {
+      input,
+      store: false,
+      generation_config: { thinking_level: 'low' },
+    }
+    if (systemParts.length) req.system_instruction = systemParts.join('\n\n')
+    const geminiTools = toGeminiTools(tools)
+    if (geminiTools.length) req.tools = geminiTools
+
+    const callModel = async targetModel => {
+      const started = now()
+      const interaction = await ai.interactions.create({ ...req, model: targetModel })
+      const usage = interaction.usage || interaction.usage_metadata || {}
+      const tokens = usage.total_tokens ?? usage.totalTokens ??
+        (Number.isFinite(usage.input_tokens) && Number.isFinite(usage.output_tokens)
+          ? usage.input_tokens + usage.output_tokens
+          : '?')
+      const elapsed = Math.max(0, Math.round(now() - started))
+      if (typeof logger === 'function') logger(`${targetModel}: ${tokens} token, ${elapsed} ms`)
+      else logger.log?.(`${targetModel}: ${tokens} token, ${elapsed} ms`)
+      return interaction
+    }
+    let interaction
+    try {
+      interaction = await callModel(model)
+    } catch (error) {
+      if ((error.status === 429 || error.code === 429) && fallback && fallback !== model) {
+        const message = `${model} gagal: LLM 429`
+        if (typeof logger === 'object') logger.warn?.(message)
+        interaction = await callModel(fallback)
+        event(`model cadangan: ${fallback}`)
+      } else {
+        throw error
+      }
+    }
+    const steps = interaction.steps ?? []
+    const toolCalls = []
+    for (const step of steps) {
+      if (step.type === 'function_call') {
+        const id = step.id || `call_${toolCalls.length + 1}`
+        callNames.set(id, step.name)
+        toolCalls.push({
+          id,
+          type: 'function',
+          function: {
+            name: step.name,
+            arguments: typeof step.arguments === 'string' ? step.arguments : JSON.stringify(step.arguments ?? {}),
+          },
+        })
+      }
+    }
+
+    const msg = {
+      role: 'assistant',
+      content: interaction.output_text || '',
+      ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
+    }
+    msgSteps.set(msg, steps)
+    return msg
   }
 }
