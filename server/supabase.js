@@ -7,3 +7,4 @@ export function authFromEnv(env = process.env) {
   if (!url || !serviceKey) return null
   return createAuth({ admin: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) })
 }
+

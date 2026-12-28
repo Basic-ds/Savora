@@ -35,7 +35,7 @@ export const words = n => {
 }
 const newId = () => globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
 const tx = (n, amt, cat, note, type = 'keluar') => ({ id: newId(), d: ago(n), amt, cat, note, type })
-export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), set: 100000,
+export const seed = () => ({ name: 'Guest', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), set: 100000,
   goal: { name: 'Laptop bekas', target: 3000000, have: 200000, due: ago(-168) },
   budget: { Makan: 600000, Transport: 200000, Kuliah: 150000, Hiburan: 150000, Lainnya: 100000 },
   tx: [tx(0, 18000, 'Makan', 'Nasi ayam'), tx(1, 135000, 'Hiburan', 'Nonton dan kopi'), tx(2, 22000, 'Transport', 'Ojek'), tx(3, 25000, 'Makan', 'Makan siang'), tx(9, 20000, 'Makan', 'Warteg'), tx(12, 1500000, 'Lainnya', 'Uang saku', 'masuk')] })
@@ -43,9 +43,10 @@ export const seed = () => ({ name: 'Mahasiswa', monthly: 1500000, saldoBase: { a
 // nama tampilan: bebas dan boleh sama dengan orang lain, maksimal 20 karakter
 export const NAME_MAX = 20
 export const TEXT_MAX = 20
-export const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() || 'Mahasiswa'
+export const cleanName = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() || 'Guest'
 export const cleanText = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX).trim()
 export const migrate = s => {
+  if (!s.name || s.name === 'Mahasiswa') s.name = 'Guest'
   if (!s.saldoBase) { s.saldoBase = { amount: Number(s.saldo) || 0, at: new Date().toISOString() }; delete s.saldo }
   delete s.bills
   if (s.autoSave && typeof s.autoSave === 'object') {

@@ -153,18 +153,18 @@ export const Row = ({ t, onDelete }) => {
     </div>
   )
 }
-const SkelHead = ({ w, side = 0 }) => (
+const SkelHead = ({ w, side = 0, pill = false }) => (
   <div className="row">
     <div className="flex items-center gap-2">
       <div className="skel" style={{ width: 32, height: 32, borderRadius: 10 }} />
       <div className="skel skel-line" style={{ width: w, height: 18 }} />
     </div>
-    {side > 0 && <div className="skel skel-line" style={{ width: side, height: 16 }} />}
+    {side > 0 && <div className="skel skel-line" style={{ width: side, height: pill ? 28 : 16, borderRadius: pill ? 999 : 8 }} />}
   </div>
 )
-const SkelMetricCard = ({ w, side, subtitle = false, button = false }) => (
+const SkelMetricCard = ({ w, side, pill = false, subtitle = false, button = false }) => (
   <section className="card">
-    <SkelHead w={w} side={side} />
+    <SkelHead w={w} side={side} pill={pill} />
     {subtitle && <div className="skel skel-line" style={{ width: 120, height: 14, marginBottom: 8 }} />}
     <div className="skel" style={{ width: '100%', height: 76, borderRadius: 12, margin: '4px 0 8px' }} />
     <div className="skel" style={{ width: '100%', height: 20, borderRadius: 999, margin: '6px 0 4px' }} />
@@ -190,13 +190,13 @@ export const HomeSkeleton = () => (
     <div className="grid-cards">
       <section className="card skel-hero">
         <div className="skel skel-line" style={{ width: 76, height: 14 }} />
-        <div className="skel skel-line" style={{ width: 196, height: 38, marginTop: 8 }} />
+        <div className="skel skel-line" style={{ width: 196, height: 36, marginTop: 4 }} />
         <div className="skel-hero-meta">
           <div className="skel skel-line" style={{ width: 160, height: 14 }} />
           <div className="skel skel-line" style={{ width: 62, height: 13 }} />
         </div>
       </section>
-      <SkelMetricCard w={96} side={84} />
+      <SkelMetricCard w={96} side={90} pill />
       <SkelMetricCard w={140} side={84} />
       <SkelMetricCard w={128} side={84} subtitle button />
       <section className="card">

@@ -24,3 +24,4 @@ export function createAuth({ admin, now = Date.now }) {
 
   return { requireUser, deleteAccount }
 }
+

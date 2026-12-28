@@ -14,6 +14,7 @@ import { DonutChart } from '../components/DonutChart.jsx'
 import { CATS, ACTIVITY_CATS, BUDGET_SHARES, TEXT_MAX, ago, hhmm, txTime, rp, pct, toNum, total, budgetAlloc, toLegacyBudget, budgetSavings, budgetBase, effectiveBudgetAlloc, activitySpent, spentByCat, catColor, status, parseCSV, balance, cleanName, cleanText } from '../lib/data.js'
 import { normalizeAutoSave, autoSaveAvailable, autoSaveTargetDate, resolvePendingAutoSave, applyManualSave } from '../lib/autosave.js'
 import { Card, Money, Field, Bar, Row, CAT_ICON } from '../components/index.jsx'
+import { apiUrl } from '../lib/api.js'
 
 const TX_TYPES = [
   ['keluar', 'Pengeluaran', ArrowUpRight, '#C4544D'],
@@ -181,7 +182,7 @@ function GoalCard({ g, onEdit }) {
 export function Home({ s, go }) {
   const alloc = effectiveBudgetAlloc(s)
   const n = status(s), left = n.limit - n.spent, used = ACTIVITY_CATS.reduce((a, c) => a + activitySpent(s, c, 30), 0), max = ACTIVITY_CATS.reduce((a, c) => a + alloc[c], 0)
-  const greeting = s.name && s.name !== 'Mahasiswa' ? `Halo, ${s.name}` : 'Halo'
+  const greeting = `Halo, ${cleanName(s.name)}`
   const monthLabel = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
   return <>
     <div className="page-head">
@@ -392,7 +393,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
     let out = pending && /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(text.trim()) ? { reply: 'Tekan Setujui pada kartu di atas untuk menerapkan.' } : direct(text, s)
     if (!out) {
       try {
-        const res = await fetch('/api/chat', {
+        const res = await fetch(apiUrl('/api/chat'), {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
           body: JSON.stringify({ stream: true, messages: toHistory(history), state: { ...s, today: ago(0) } }),
@@ -903,7 +904,7 @@ export function Profile({ s, setS, back, close, account }) {
       back()
       toast('Profil tersimpan.')
     })}>
-      <Field label="Nama tampilan" name="name" defaultValue={s.name} maxLength={20} />
+      <Field key={s.name} label="Nama tampilan" name="name" defaultValue={s.name} maxLength={20} />
       <button className="btn primary mt-2">Simpan</button>
     </form>
   </>

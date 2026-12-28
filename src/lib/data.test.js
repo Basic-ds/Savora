@@ -6,10 +6,12 @@ test('savi', () => { const s = seed(); assert.equal(mood(s), 'waspada'); s.saldo
 test('csv', () => { assert.equal(parseCSV('2026-01-01,keluar,Makan,5000,x')[0].amt, 5000); assert.equal(parseCSV('a,b')[0], null) })
 
 test('nama tampilan maksimal 20 karakter', async () => {
-  const { cleanName } = await import('./data.js')
+  const { cleanName, migrate } = await import('./data.js')
   assert.equal(cleanName('  Sari   Dewi  '), 'Sari Dewi')
   assert.equal(cleanName('a'.repeat(30)).length, 20)
-  assert.equal(cleanName('   '), 'Mahasiswa')
+  assert.equal(cleanName('   '), 'Guest')
+  assert.equal(seed().name, 'Guest')
+  assert.equal(migrate({ ...seed(), name: 'Mahasiswa' }).name, 'Guest')
 })
 
 test('jam dan menit transaksi', async () => {

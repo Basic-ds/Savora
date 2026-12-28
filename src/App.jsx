@@ -8,6 +8,8 @@ import { supabase } from './lib/supabase.js'
 import { pull, push } from './lib/cloud.js'
 import { stamp, merge, adopt, isDirty, hasData } from './lib/sync.js'
 import { Home, Activity, Assistant, Budget, Analisis, Settings, Profile } from './pages/index.jsx'
+import { apiUrl } from './lib/api.js'
+import { authRedirectUrl, bindNativeListeners, extractAuthTokens, hideNativeSplash, syncNativeChrome } from './lib/native.js'
 
 const ICONS = { Home: House, Activity: ArrowUpDown, AI: Sparkles, Budget: ChartPie, Analisis: BarChart3 }
 const PAGES = { Home, Activity, AI: Assistant, Budget, Analisis }
@@ -59,6 +61,10 @@ export default function App() {
         else if (localStorage.getItem(flag)) r = merge(local, remote)
         else if (!isDirty(local)) r = adopt(local, remote, 'account') // perangkat baru tanpa data sendiri
         else { setChoice({ remote }); setStatus('idle'); return }
+        const metaName = session.user.user_metadata?.display_name
+        if (metaName && r.state.name === 'Guest' && !remote.state?.data?.profile?.v?.name) {
+          r = { ...r, state: stamp(r.state, { ...r.state, name: cleanName(metaName) }), pushState: true }
+        }
         await finish(r, flag)
       } while (again.current)
       setStatus('idle')
@@ -70,11 +76,11 @@ export default function App() {
     try { await finish(adopt(latest.current, remote, mode), 'savora-synced-' + session.user.id); setStatus('idle') } catch { setStatus('error') }
   }
   const api = async (url, body, token) => {
-    const r = await fetch(url, { method: body === undefined ? 'DELETE' : 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) })
+    const r = await fetch(apiUrl(url), { method: body === undefined ? 'DELETE' : 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) })
     return { ok: r.ok, ...(await r.json().catch(() => ({}))) }
   }
   const leave = () => { rawSet(seed()); setChat([]); closeDialog() }
-  const reason = e => e.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Cek emailmu dulu.' : e.code === 'invalid_credentials' ? 'Email atau password salah.' : 'Gagal masuk. Coba lagi.'
+  const reason = e => e.code === 'email_not_confirmed' ? { code: 'email_not_confirmed', message: 'Email belum dikonfirmasi. Cek emailmu dulu.' } : e.code === 'invalid_credentials' ? 'Email atau password salah.' : 'Gagal masuk. Coba lagi.'
   const account = {
     enabled: !!supabase, session, status, name: s.name, email: session?.user?.email,
     login: async (email, password) => {
@@ -82,9 +88,32 @@ export default function App() {
       return error ? reason(error) : ''
     },
     register: async ({ name, email, password }) => {
+      const cleanEmail = email.trim()
       const display = cleanName(name)
-      const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: display } } })
-      return error ? (error.code === 'weak_password' ? 'Password terlalu lemah.' : 'Pendaftaran gagal. Coba lagi.') : ''
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { display_name: display }, emailRedirectTo: authRedirectUrl() },
+      })
+      if (error) return error.code === 'weak_password' ? 'Password terlalu lemah.' : 'Pendaftaran gagal. Coba lagi.'
+      if (data?.session) return ''
+      return { needsVerification: true, email: cleanEmail }
+    },
+    verifySignupOtp: async (email, raw) => {
+      const otp = String(raw || '').replace(/\D/g, '')
+      if (!/^\d{6,8}$/.test(otp)) return 'Masukkan kode verifikasi email (6–8 digit).'
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: otp, type: 'signup' })
+      if (error) return 'Kode verifikasi tidak valid atau sudah kedaluwarsa.'
+      toast('Email berhasil diverifikasi.')
+      return ''
+    },
+    resendSignupOtp: async email => {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: authRedirectUrl() },
+      })
+      return error ? 'Gagal mengirim ulang email verifikasi. Coba lagi sebentar lagi.' : ''
     },
     logout: async () => { await syncNow(); await supabase.auth.signOut(); leave(); toast('Kamu sudah keluar.'); return '' },
     remove: async () => {
@@ -95,7 +124,7 @@ export default function App() {
     },
   }
   useEffect(() => {
-    if (!booting) return
+    if (!booting) { hideNativeSplash(); return }
     const t = setTimeout(() => setBooting(false), 450)
     return () => clearTimeout(t)
   }, [booting])
@@ -108,9 +137,6 @@ export default function App() {
   const uid = session?.user?.id
   useEffect(() => {
     if (!uid) { setStatus('guest'); return }
-    // nama dari saat daftar dipakai kalau perangkat ini masih memakai nama bawaan
-    const chosen = session.user.user_metadata?.display_name
-    if (chosen && latest.current.name === 'Mahasiswa') setS(p => ({ ...p, name: cleanName(chosen) }))
     syncNow()
   }, [uid])
   useEffect(() => { if (!uid) return; const t = setTimeout(syncNow, 3000); return () => clearTimeout(t) }, [s, uid])
@@ -125,8 +151,28 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1E6350' : '#0F3E31') // warna atas header
+    syncNativeChrome(theme)
     try { localStorage.setItem('savora-theme', theme) } catch { /* tema tetap aktif untuk sesi ini */ }
   }, [theme])
+  useEffect(() => bindNativeListeners({
+    onAuthUrl: async url => {
+      if (!supabase) return
+      const tokens = extractAuthTokens(url)
+      if (!tokens) return
+      if (tokens.access_token && tokens.refresh_token) {
+        const { error } = await supabase.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token })
+        if (!error) toast('Email berhasil diverifikasi.')
+      } else if (tokens.code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(tokens.code)
+        if (!error) toast('Email berhasil diverifikasi.')
+      }
+    },
+    onBack: () => {
+      if (dialog.current?.open) { closeDialog(); return true }
+      if (saviOpen) { setSaviOpen(false); return true }
+      return false
+    },
+  }), [saviOpen])
   useEffect(() => {
     const decision = evaluateAutoSave(s, ago(0))
     if (decision.action === 'none') return

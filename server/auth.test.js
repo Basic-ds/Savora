@@ -26,3 +26,4 @@ test('hapus akun wajib token valid, dan token lama tidak berlaku lagi', async ()
   assert.equal((await a.deleteAccount(req('t-u1'))).status, 200)
   assert.deepEqual(f.deleted, ['u1'])
 })
+

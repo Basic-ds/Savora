@@ -193,7 +193,7 @@
   .skel { border-radius: 8px; background: linear-gradient(90deg, var(--raise) 0%, color-mix(in srgb, var(--pri) 14%, var(--raise)) 50%, var(--raise) 100%); background-size: 200% 100%; animation: shimmer 1.25s linear infinite }
   .skel-line { max-width: 100% }
   .skel-hero { border-radius: 20px; border-color: color-mix(in srgb, var(--pri) 18%, var(--line)) }
-  .skel-hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
+  .skel-hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line) }
   .ai-progress { display: flex; flex-direction: column; gap: 6px; min-width: 230px; border-color: color-mix(in srgb, var(--pri) 32%, var(--line)) }
   .ai-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--pri) }
   .ai-progress-step { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.35; color: var(--mut) }
