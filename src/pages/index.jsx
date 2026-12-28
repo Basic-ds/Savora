@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight, ArrowDownLeft, ArrowUpRight, ChartPie, BarChart3, Target, Lightbulb, History, SquarePen, Upload, ShieldCheck, CalendarClock, MessageCircle, Package, UserRound, ChevronRight, ChevronLeft, Moon, Sun, X } from 'lucide-react'
+import { Check, Loader2, Send, Wallet, ShoppingBag, TrendingUp, ArrowLeftRight, ArrowDownLeft, ArrowUpRight, ChartPie, BarChart3, Target, Lightbulb, History, SquarePen, Upload, ShieldCheck, CalendarClock, MessageCircle, Package, UserRound, ChevronRight, ChevronLeft, Moon, Sun, X } from 'lucide-react'
 import { direct, actions } from '../lib/tools.js'
 import { toHistory } from '../lib/history.js'
 import { check, apply } from '../lib/edits.js'
@@ -334,7 +334,18 @@ export function Activity({ s, setS, sub, setSub }) {
 
 export function Assistant({ s, setS, getS, chat, setChat, go }) {
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState([])
+  const [elapsed, setElapsed] = useState(0)
+  const progressRef = useRef(null)
   const decided = useRef(new Set())
+  useEffect(() => {
+    if (!busy) { setElapsed(0); return }
+    const id = setInterval(() => setElapsed(t => t + 1), 1000)
+    return () => clearInterval(id)
+  }, [busy])
+  useEffect(() => {
+    if (busy) progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [busy, progress.length])
   // state terbaru dari ref: validasi terhadap data terkini, bukan cuplikan saat kartu dibuat
   const stateRef = useRef(s)
   stateRef.current = s
@@ -372,23 +383,56 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
   const send = async text => {
     if (!text.trim() || busy) return
     const history = [...chat, { role: 'user', content: text.trim() }]
-    setChat(history); setBusy(true)
+    setChat(history); setBusy(true); setProgress(['Menghubungi Savi…'])
+    const pushStep = label => {
+      if (!label) return
+      setProgress(prev => prev.at(-1) === label ? prev : [...prev, label])
+    }
     const pending = chat.at(-1)?.proposals?.some(p => p.status === 'menunggu')
     let out = pending && /^(update|terapkan|oke|ok|gas|iya|ya)\W*$/i.test(text.trim()) ? { reply: 'Tekan Setujui pada kartu di atas untuk menerapkan.' } : direct(text, s)
     if (!out) {
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ messages: toHistory(history), state: { ...s, today: ago(0) } }),
+          headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
+          body: JSON.stringify({ stream: true, messages: toHistory(history), state: { ...s, today: ago(0) } }),
         })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(data.error || 'Gagal menghubungi asisten AI.')
-        out = data
+        const ctype = res.headers.get('content-type') || ''
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          throw new Error(data.error || 'Gagal menghubungi asisten AI.')
+        }
+        if (ctype.includes('application/x-ndjson') && res.body) {
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let buf = ''
+          while (true) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buf += decoder.decode(value, { stream: true })
+            const lines = buf.split('\n')
+            buf = lines.pop() || ''
+            for (const line of lines) {
+              if (!line.trim()) continue
+              const evt = JSON.parse(line)
+              if (evt.type === 'progress') pushStep(evt.label)
+              else if (evt.type === 'result') out = evt.data
+              else if (evt.type === 'error') throw new Error(evt.error || 'Gagal menghubungi asisten AI.')
+            }
+          }
+          if (buf.trim()) {
+            const evt = JSON.parse(buf)
+            if (evt.type === 'result') out = evt.data
+            else if (evt.type === 'error') throw new Error(evt.error || 'Gagal menghubungi asisten AI.')
+          }
+          if (!out) throw new Error('Respon AI tidak lengkap. Coba lagi sebentar.')
+        } else {
+          out = await res.json().catch(() => ({}))
+        }
       } catch (err) {
         toast.error(err.message || 'Gagal menghubungi asisten AI.')
         setChat([...history, { role: 'assistant', content: err.message || 'Gagal menghubungi asisten AI. Coba lagi sebentar.' }])
-        setBusy(false)
+        setBusy(false); setProgress([])
         return
       }
     }
@@ -398,7 +442,8 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
       const v = check(s, p)
       return v.ok ? { ...p, before: v.before, after: v.after, status: 'menunggu' } : { ...p, before: '', after: '', status: 'batal', error: v.error }
     })
-    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, proposals, decision: out.decision, cached: out.cached }]); setBusy(false)
+    setChat([...history, { role: 'assistant', content: out.reply, steps: out.steps, proposals, decision: out.decision, cached: out.cached }])
+    setBusy(false); setProgress([])
   }
   return <>
     <div className="flex items-start justify-between"><h1>Savora AI</h1>{chat.length > 0 && <button className="chip" disabled={busy} onClick={() => setChat([])}>Hapus chat</button>}</div>
@@ -410,7 +455,24 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
         {m.decision && <DecisionCard decision={m.decision} onPick={oi => choose(i, oi)} />}
         {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} status={p.status} onApprove={approve} onReject={reject} onUndo={p => undo(p.id, p.record)} />)}
         {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.label} className="chip" onClick={() => go(a.tab, a.view)}>{a.label}</button>)}</div>}</div>)}
-      {busy && <div className="muted">Savi sedang mengecek…</div>}
+      {busy && (
+        <div ref={progressRef} className="bubble assistant ai-progress enter" role="status" aria-live="polite" aria-label="Progres Savi">
+          <div className="ai-progress-head">
+            <span>Progres Savi · Langkah {Math.max(1, progress.length)}</span>
+            <span className="muted">{elapsed} dtk</span>
+          </div>
+          {progress.map((step, idx) => {
+            const active = idx === progress.length - 1
+            return (
+              <div key={`${idx}-${step}`} className={'ai-progress-step' + (active ? ' is-active' : '')}>
+                {active ? <Loader2 size={14} className="animate-spin shrink-0" aria-hidden="true" /> : <Check size={14} className="shrink-0" aria-hidden="true" />}
+                <span>{step}</span>
+              </div>
+            )
+          })}
+          <div className="ai-progress-bar" aria-hidden="true"><div className="skel ai-progress-fill" /></div>
+        </div>
+      )}
     </div>
     <div className="my-3 flex flex-wrap gap-2">{[[Wallet, 'Cukupkah uangku?'], [ShoppingBag, 'Mau beli sepatu 300 ribu'], [TrendingUp, 'Apa pola belanjaku?']].map(([I, q]) => <button key={q} className="chip" onClick={() => send(q)}><I size={16} />{q}</button>)}</div>
     <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" enterKeyHint="send" autoComplete="off" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>

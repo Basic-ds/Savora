@@ -1,3 +1,105 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><meta name="theme-color" content="#0F3E31"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Savora"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Savora</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0F3E31">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Savora">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Savora</title>
+  <script>
+    try {
+      var t = localStorage.getItem('savora-theme');
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'dark' ? '#1E6350' : '#0F3E31');
+    } catch (e) {}
+  </script>
+  <style>
+    body{margin:0;background:#E6F0EC;color:#15241F;font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+    :root[data-theme="dark"] body{background:#000;color:#EAF4F0}
+    .boot-head{height:78px;border-radius:0 0 24px 24px;background:linear-gradient(180deg,#0F3E31,#092B22);border-bottom:1px solid rgba(255,255,255,.12)}
+    :root[data-theme="dark"] .boot-head{background:linear-gradient(180deg,#1E6350,#154A3B);border-bottom-color:rgba(111,208,174,.24)}
+    .boot-main{box-sizing:border-box;max-width:430px;margin:0 auto;padding:20px 16px 112px}
+    .boot-page-head{margin-bottom:14px}
+    .boot-grid{display:grid;gap:0 16px;align-items:start}
+    .boot-card{box-sizing:border-box;margin-bottom:16px;padding:20px;border-radius:16px;background:#fff;border:1px solid rgba(21,36,31,.1)}
+    :root[data-theme="dark"] .boot-card{background:#141C19;border-color:rgba(214,242,229,.12)}
+    .boot-hero{border-radius:20px}
+    .boot-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(21,36,31,.1)}
+    :root[data-theme="dark"] .boot-meta{border-top-color:rgba(214,242,229,.12)}
+    .boot-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
+    .boot-row-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+    .boot-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+    .boot-tx{display:flex;align-items:center;gap:8px;padding:10px 0}
+    .boot-tx+.boot-tx{border-top:1px solid rgba(21,36,31,.1)}
+    :root[data-theme="dark"] .boot-tx+.boot-tx{border-top-color:rgba(214,242,229,.12)}
+    .boot-skel{border-radius:8px;background:linear-gradient(90deg,#DCECE5 0%,#CBE4DA 50%,#DCECE5 100%);background-size:200% 100%;animation:bs 1.2s linear infinite}
+    :root[data-theme="dark"] .boot-skel{background:linear-gradient(90deg,#1B2622 0%,#263B33 50%,#1B2622 100%);background-size:200% 100%}
+    @keyframes bs{from{background-position:200% 0}to{background-position:-200% 0}}
+    @media (min-width:700px){.boot-main{max-width:892px}.boot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:479px){.boot-card{padding:16px;margin-bottom:12px}}
+    @media (prefers-reduced-motion:reduce){.boot-skel{animation:none}}
+  </style>
+</head>
+<body>
+  <div id="root" aria-busy="true" aria-label="Memuat Savora">
+    <div class="boot-head"></div>
+    <div class="boot-main">
+      <div class="boot-page-head">
+        <div class="boot-skel" style="width:112px;height:14px;margin-bottom:6px"></div>
+        <div class="boot-skel" style="width:210px;height:28px"></div>
+      </div>
+      <div class="boot-grid">
+        <div class="boot-card boot-hero">
+          <div class="boot-skel" style="width:76px;height:14px"></div>
+          <div class="boot-skel" style="width:196px;height:38px;margin-top:8px"></div>
+          <div class="boot-meta">
+            <div class="boot-skel" style="width:160px;height:14px"></div>
+            <div class="boot-skel" style="width:62px;height:13px"></div>
+          </div>
+        </div>
+        <div class="boot-card">
+          <div class="boot-row"><div class="boot-row-l"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px"></div><div class="boot-skel" style="width:96px;height:18px"></div></div><div class="boot-skel" style="width:84px;height:16px"></div></div>
+          <div class="boot-skel" style="width:100%;height:76px;border-radius:12px;margin:4px 0 8px"></div>
+          <div class="boot-skel" style="width:100%;height:20px;border-radius:999px;margin:6px 0 4px"></div>
+          <div class="boot-stats"><div><div class="boot-skel" style="width:64px;height:12px"></div><div class="boot-skel" style="width:92px;height:15px;margin-top:4px"></div></div><div style="display:flex;flex-direction:column;align-items:flex-end"><div class="boot-skel" style="width:76px;height:12px"></div><div class="boot-skel" style="width:96px;height:15px;margin-top:4px"></div></div></div>
+        </div>
+        <div class="boot-card">
+          <div class="boot-row"><div class="boot-row-l"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px"></div><div class="boot-skel" style="width:140px;height:18px"></div></div><div class="boot-skel" style="width:84px;height:16px"></div></div>
+          <div class="boot-skel" style="width:100%;height:76px;border-radius:12px;margin:4px 0 8px"></div>
+          <div class="boot-skel" style="width:100%;height:20px;border-radius:999px;margin:6px 0 4px"></div>
+          <div class="boot-stats"><div><div class="boot-skel" style="width:64px;height:12px"></div><div class="boot-skel" style="width:92px;height:15px;margin-top:4px"></div></div><div style="display:flex;flex-direction:column;align-items:flex-end"><div class="boot-skel" style="width:76px;height:12px"></div><div class="boot-skel" style="width:96px;height:15px;margin-top:4px"></div></div></div>
+        </div>
+        <div class="boot-card">
+          <div class="boot-row"><div class="boot-row-l"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px"></div><div class="boot-skel" style="width:128px;height:18px"></div></div><div class="boot-skel" style="width:84px;height:16px"></div></div>
+          <div class="boot-skel" style="width:120px;height:14px;margin-bottom:8px"></div>
+          <div class="boot-skel" style="width:100%;height:76px;border-radius:12px;margin:4px 0 8px"></div>
+          <div class="boot-skel" style="width:100%;height:20px;border-radius:999px;margin:6px 0 4px"></div>
+          <div class="boot-stats"><div><div class="boot-skel" style="width:64px;height:12px"></div><div class="boot-skel" style="width:92px;height:15px;margin-top:4px"></div></div><div style="display:flex;flex-direction:column;align-items:flex-end"><div class="boot-skel" style="width:76px;height:12px"></div><div class="boot-skel" style="width:96px;height:15px;margin-top:4px"></div></div></div>
+          <div class="boot-skel" style="width:100%;height:48px;border-radius:10px;margin-top:12px"></div>
+        </div>
+        <div class="boot-card">
+          <div class="boot-row"><div class="boot-row-l"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px"></div><div class="boot-skel" style="width:132px;height:18px"></div></div></div>
+          <div class="boot-tx"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px;flex-shrink:0"></div><div style="flex:1;min-width:0"><div class="boot-skel" style="width:68%;height:15px"></div><div class="boot-skel" style="width:48%;height:12px;margin-top:5px"></div></div><div class="boot-skel" style="width:72px;height:15px"></div></div>
+          <div class="boot-tx"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px;flex-shrink:0"></div><div style="flex:1;min-width:0"><div class="boot-skel" style="width:55%;height:15px"></div><div class="boot-skel" style="width:48%;height:12px;margin-top:5px"></div></div><div class="boot-skel" style="width:72px;height:15px"></div></div>
+          <div class="boot-tx"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px;flex-shrink:0"></div><div style="flex:1;min-width:0"><div class="boot-skel" style="width:68%;height:15px"></div><div class="boot-skel" style="width:48%;height:12px;margin-top:5px"></div></div><div class="boot-skel" style="width:72px;height:15px"></div></div>
+          <div class="boot-skel" style="width:100%;height:48px;border-radius:10px;margin-top:8px"></div>
+        </div>
+        <div class="boot-card">
+          <div class="boot-row"><div class="boot-row-l"><div class="boot-skel" style="width:32px;height:32px;border-radius:10px"></div><div class="boot-skel" style="width:148px;height:18px"></div></div></div>
+          <div class="boot-skel" style="width:92%;height:14px;margin-top:4px"></div>
+          <div class="boot-skel" style="width:64%;height:14px;margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

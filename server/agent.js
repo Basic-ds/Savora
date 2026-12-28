@@ -32,12 +32,13 @@ const IN_APP = /\b(uang|duit|saldo|tabung|nabung|anggaran|budget|beli|hemat|boro
 const MAX_PROPOSALS = 3
 const decisionReply = d => `Analisis: ${d.rows[0][0]} berubah dari ${d.rows[0][1]} menjadi ${d.rows[0][2]}.\n\nSaran: ${d.title}. Lihat pilihan di bawah.`
 // jejak: tiap perbaikan diam-diam (pemeriksaan ulang, koreksi angka, jawaban diganti, model cadangan) dicatat di sini
-export async function run(history, state, callLLM, earlier = []) {
+export async function run(history, state, callLLM, earlier = [], onProgress = null) {
   const trace = []
-  const res = await runInner(history, state, body => callLLM(body, e => trace.push(e)), earlier, trace)
+  const emit = evt => { if (typeof onProgress === 'function') try { onProgress(evt) } catch { /* abaikan error listener */ } }
+  const res = await runInner(history, state, body => callLLM(body, e => trace.push(e)), earlier, trace, emit)
   return trace.length ? { ...res, trace } : res
 }
-async function runInner(history, state, callLLM, earlier, trace) {
+async function runInner(history, state, callLLM, earlier, trace, emit) {
   const messages = [{ role: 'system', content: `${SYSTEM}\nHari ini: ${state.today || 'tidak diketahui'}. DATA: ${JSON.stringify(TOOLS.ringkasan.run(state))}${earlier.length ? `\nPertanyaan user sebelumnya: ${earlier.join(' | ')}` : ''}` }, ...history], steps = []
   let rechecked = false, corrected = false, calls = 0, decision
   const evidence = [messages[0].content] // bahan pemeriksaan angka: DATA, hasil alat, lalu pesan pengguna
@@ -51,6 +52,7 @@ async function runInner(history, state, callLLM, earlier, trace) {
 
   for (let i = 0; i < 5; i++) {
     if (calls++ >= MAX_CALLS) { trace.push('anggaran panggilan habis'); break }
+    emit({ kind: 'step', label: calls === 1 ? 'Memahami pertanyaan…' : corrected ? 'Memeriksa ulang angka…' : rechecked ? 'Memeriksa ulang konteks…' : 'Menyusun jawaban…' })
     const msg = await callLLM({ tools, messages })
     // ditolak padahal ada kata terkait aplikasi: minta periksa sekali lagi
     if (!rechecked && msg.content?.includes('LUAR_TOPIK') && IN_APP.test(history.at(-1)?.content || '')) {
@@ -85,6 +87,7 @@ async function runInner(history, state, callLLM, earlier, trace) {
       let result = { error: 'alat tidak ada' }
       if (tool) {
         steps.push(tool.label)
+        emit({ kind: 'tool', label: tool.label })
         try { result = tool.run(state, JSON.parse(call.function.arguments || '{}'), { text, today: state.today }) } catch { result = { error: 'argumen tidak valid' } }
 
         // Alat usul hanya membuat usulan; server memvalidasinya (tanpa mengubah data)
@@ -117,6 +120,7 @@ async function runInner(history, state, callLLM, earlier, trace) {
     // semua usulan berhasil: susun jawaban di sini, tidak perlu memanggil AI lagi
     // shortcut: usulan bertahap lintas langkah tidak diteruskan; model diminta memanggil sekaligus
     if (notes.length === msg.tool_calls.length && allProposals.length) {
+      emit({ kind: 'step', label: 'Menyiapkan kartu usulan…' })
       const reply = `Analisis: ${notes.join('\n')}\n\nSaran: ${allProposals.length ? 'Periksa kartunya, lalu tekan Setujui atau Tolak.' : 'Tidak ada yang perlu diubah.'}`
       return { steps, reply, proposals: allProposals }
     }

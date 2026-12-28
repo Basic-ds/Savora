@@ -153,3 +153,74 @@ export const Row = ({ t, onDelete }) => {
     </div>
   )
 }
+const SkelHead = ({ w, side = 0 }) => (
+  <div className="row">
+    <div className="flex items-center gap-2">
+      <div className="skel" style={{ width: 32, height: 32, borderRadius: 10 }} />
+      <div className="skel skel-line" style={{ width: w, height: 18 }} />
+    </div>
+    {side > 0 && <div className="skel skel-line" style={{ width: side, height: 16 }} />}
+  </div>
+)
+const SkelMetricCard = ({ w, side, subtitle = false, button = false }) => (
+  <section className="card">
+    <SkelHead w={w} side={side} />
+    {subtitle && <div className="skel skel-line" style={{ width: 120, height: 14, marginBottom: 8 }} />}
+    <div className="skel" style={{ width: '100%', height: 76, borderRadius: 12, margin: '4px 0 8px' }} />
+    <div className="skel" style={{ width: '100%', height: 20, borderRadius: 999, margin: '6px 0 4px' }} />
+    <div className="daily-stats">
+      <div className="daily-stat">
+        <div className="skel skel-line" style={{ width: 64, height: 12 }} />
+        <div className="skel skel-line" style={{ width: 92, height: 15, marginTop: 2 }} />
+      </div>
+      <div className="daily-stat daily-stat-end">
+        <div className="skel skel-line" style={{ width: 76, height: 12 }} />
+        <div className="skel skel-line" style={{ width: 96, height: 15, marginTop: 2 }} />
+      </div>
+    </div>
+    {button && <div className="skel" style={{ width: '100%', height: 48, borderRadius: 10, marginTop: 12 }} />}
+  </section>
+)
+export const HomeSkeleton = () => (
+  <div className="skel-wrap" role="status" aria-busy="true" aria-label="Memuat Savora">
+    <div className="page-head">
+      <div className="skel skel-line" style={{ width: 112, height: 14, marginBottom: 6 }} />
+      <div className="skel skel-line" style={{ width: 210, height: 28 }} />
+    </div>
+    <div className="grid-cards">
+      <section className="card skel-hero">
+        <div className="skel skel-line" style={{ width: 76, height: 14 }} />
+        <div className="skel skel-line" style={{ width: 196, height: 38, marginTop: 8 }} />
+        <div className="skel-hero-meta">
+          <div className="skel skel-line" style={{ width: 160, height: 14 }} />
+          <div className="skel skel-line" style={{ width: 62, height: 13 }} />
+        </div>
+      </section>
+      <SkelMetricCard w={96} side={84} />
+      <SkelMetricCard w={140} side={84} />
+      <SkelMetricCard w={128} side={84} subtitle button />
+      <section className="card">
+        <SkelHead w={132} />
+        <div className="tx-list">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="row">
+              <div className="skel" style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0 }} />
+              <div className="min-w-0 flex-1">
+                <div className="skel skel-line" style={{ width: i === 1 ? '55%' : '68%', height: 15 }} />
+                <div className="skel skel-line" style={{ width: '48%', height: 12, marginTop: 5 }} />
+              </div>
+              <div className="skel skel-line" style={{ width: 72, height: 15, flexShrink: 0 }} />
+            </div>
+          ))}
+        </div>
+        <div className="skel" style={{ width: '100%', height: 48, borderRadius: 10, marginTop: 8 }} />
+      </section>
+      <section className="card">
+        <SkelHead w={148} />
+        <div className="skel skel-line" style={{ width: '92%', height: 14, marginTop: 4 }} />
+        <div className="skel skel-line" style={{ width: '64%', height: 14, marginTop: 8 }} />
+      </section>
+    </div>
+  </div>
+)
+

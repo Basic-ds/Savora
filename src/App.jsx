@@ -3,7 +3,7 @@ import { Toaster, toast } from 'sonner'
 import { House, ArrowUpDown, Sparkles, ChartPie, BarChart3, Settings as SettingsIcon, Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { load, store, seed, dailyMood, cleanName, ago, rp } from './lib/data.js'
 import { evaluateAutoSave, applyAutoSave, normalizeAutoSave } from './lib/autosave.js'
-import { Savi } from './components/index.jsx'
+import { Savi, HomeSkeleton } from './components/index.jsx'
 import { supabase } from './lib/supabase.js'
 import { pull, push } from './lib/cloud.js'
 import { stamp, merge, adopt, isDirty, hasData } from './lib/sync.js'
@@ -24,6 +24,7 @@ export default function App() {
   const dialog = useRef(null), closeTimer = useRef(null), saviRef = useRef(null), latest = useRef(s)
   latest.current = s
   const [closing, setClosing] = useState(false), [mounted, setMounted] = useState(false), [saviOpen, setSaviOpen] = useState(false)
+  const [booting, setBooting] = useState(() => !matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const [session, setSession] = useState(null), [status, setStatus] = useState('guest'), [choice, setChoice] = useState(null)
   const busy = useRef(false), again = useRef(false)
   const rawSet = next => { latest.current = next; setState(next) }
@@ -93,6 +94,11 @@ export default function App() {
       await supabase.auth.signOut(); leave(); toast('Akun dihapus.'); return ''
     },
   }
+  useEffect(() => {
+    if (!booting) return
+    const t = setTimeout(() => setBooting(false), 450)
+    return () => clearTimeout(t)
+  }, [booting])
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -233,7 +239,7 @@ export default function App() {
         <button className="avatar" aria-label="Buka Settings" title="Settings" onClick={openSettings}><SettingsIcon aria-hidden="true" /></button>
       </div>
     </header>
-    <main key={tab} className="enter"><Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} /></main>
+    <main key={booting ? 'boot' : tab} className="enter">{booting ? <HomeSkeleton /> : <Page s={s} setS={setS} go={go} sub={sub} setSub={setSub} chat={chat} setChat={setChat} getS={() => latest.current} />}</main>
     <dialog
       ref={dialog}
       data-closing={closing ? 'true' : undefined}

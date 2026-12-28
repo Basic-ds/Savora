@@ -123,3 +123,13 @@ test('tabung: sisa target dikirim sebagai nominal per bulan ditolak', async () =
   })
   assert.equal(out.decision, undefined)
 })
+test('onProgress mengirim event langkah dan alat', async () => {
+  const events = []; let n = 0
+  const call = { role: 'assistant', tool_calls: [{ id: '1', type: 'function', function: { name: 'simulasi_beli', arguments: '{"harga":300000}' } }] }
+  const out = await run([{ role: 'user', content: 'beli sepatu' }], seed(), async () => n++ ? { content: 'ok' } : call, '', e => events.push(e))
+  assert.equal(out.reply, 'ok')
+  assert.ok(events.some(e => e.kind === 'step' && /Memahami/.test(e.label)))
+  assert.ok(events.some(e => e.kind === 'tool'))
+  assert.ok(events.some(e => e.kind === 'step' && /Menyusun/.test(e.label)))
+})
+

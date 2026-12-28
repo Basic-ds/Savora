@@ -189,7 +189,21 @@
   .daily-stat-label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--mut); line-height: 1.25 }
   .daily-stat-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0 }
   .daily-stat-val { font-size: 14px; font-weight: 500; line-height: 1.25; white-space: nowrap }
+  .skel-wrap { animation: fade 150ms var(--ease) }
+  .skel { border-radius: 8px; background: linear-gradient(90deg, var(--raise) 0%, color-mix(in srgb, var(--pri) 14%, var(--raise)) 50%, var(--raise) 100%); background-size: 200% 100%; animation: shimmer 1.25s linear infinite }
+  .skel-line { max-width: 100% }
+  .skel-hero { border-radius: 20px; border-color: color-mix(in srgb, var(--pri) 18%, var(--line)) }
+  .skel-hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
+  .ai-progress { display: flex; flex-direction: column; gap: 6px; min-width: 230px; border-color: color-mix(in srgb, var(--pri) 32%, var(--line)) }
+  .ai-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--pri) }
+  .ai-progress-step { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.35; color: var(--mut) }
+  .ai-progress-step svg { color: var(--pos) }
+  .ai-progress-step.is-active { color: var(--fg); font-weight: 500 }
+  .ai-progress-step.is-active svg { color: var(--pri) }
+  .ai-progress-bar { height: 6px; width: 100%; margin-top: 4px; overflow: hidden; border-radius: 999px; background: var(--line) }
+  .ai-progress-fill { width: 100%; height: 100%; border-radius: inherit }
 }
+@keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px) } }
 @keyframes fade { from { opacity: 0 } }
 @media (min-width: 700px) { main { max-width: 892px } .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start } .catat-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) } .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) } .donut-layout { grid-template-columns: 220px minmax(0, 1fr); justify-items: stretch; gap: 20px } .span-2 { grid-column: 1 / -1 } }
