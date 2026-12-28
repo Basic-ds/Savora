@@ -12,7 +12,7 @@ try { process.loadEnvFile() } catch (error) { if (error.code !== 'ENOENT') throw
 
 const isProd = process.env.NODE_ENV === 'production'
 const port = Number(process.env.PORT) || 3000
-const host = '127.0.0.1'
+const host = process.env.HOST || (isProd || process.platform !== 'win32' ? '0.0.0.0' : '127.0.0.1')
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const distDir = join(rootDir, 'dist')
 const auth = authFromEnv()
@@ -67,6 +67,20 @@ const send = (res, status, data, extra = {}) => {
 }
 
 async function readJson(req) {
+  if (req.body !== undefined) {
+    const isObj = req.body !== null && typeof req.body === 'object' && !Buffer.isBuffer(req.body)
+    const raw = Buffer.isBuffer(req.body) ? req.body
+      : typeof req.body === 'string' ? Buffer.from(req.body)
+      : isObj ? Buffer.from(JSON.stringify(req.body))
+      : null
+    if (raw) {
+      if (raw.length > 200_000) throw Object.assign(new Error('permintaan terlalu besar'), { status: 413 })
+      if (isObj) return req.body
+      try { return JSON.parse(raw.toString('utf8')) } catch {
+        throw Object.assign(new Error('JSON tidak valid'), { status: 400 })
+      }
+    }
+  }
   const chunks = []
   let size = 0
   for await (const chunk of req) {
@@ -186,6 +200,35 @@ async function serveStatic(res, pathname) {
   }
 }
 
+export async function handleApi(req, res, forcedPathname = null) {
+  const pathname = forcedPathname || new URL(req.url || '/', 'http://localhost').pathname
+  const cors = corsHeaders(req)
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, cors)
+    res.end()
+    return
+  }
+  if (pathname === '/api/health') {
+    return send(res, 200, { ok: true }, cors)
+  }
+  if (pathname === '/api/account') {
+    if (req.method !== 'DELETE') return send(res, 405, { error: 'Metode tidak diizinkan.' }, cors)
+    if (!auth) return send(res, 503, { error: 'Login belum dikonfigurasi di server.' }, cors)
+    try {
+      const { status = 200, ...payload } = await auth.deleteAccount(req)
+      return send(res, status, payload, cors)
+    } catch (error) {
+      console.error('Gagal menghapus akun:', error.message)
+      return send(res, 502, { error: 'gagal' }, cors)
+    }
+  }
+  if (pathname === '/api/chat') {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Metode tidak diizinkan.' }, cors)
+    return handleChat(req, res)
+  }
+  return send(res, 404, {}, cors)
+}
+
 async function start() {
   const vite = isProd ? null : await (await import('vite')).createServer({
     root: rootDir,
@@ -194,38 +237,12 @@ async function start() {
   })
   createServer(async (req, res) => {
     const pathname = new URL(req.url || '/', 'http://localhost').pathname
-    if (pathname.startsWith('/api/')) {
-      const cors = corsHeaders(req)
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204, cors)
-        res.end()
-        return
-      }
-      if (pathname === '/api/health') {
-        return send(res, 200, { ok: true }, cors)
-      }
-      if (pathname === '/api/account') {
-        if (req.method !== 'DELETE') return send(res, 405, { error: 'Metode tidak diizinkan.' }, cors)
-        if (!auth) return send(res, 503, { error: 'Login belum dikonfigurasi di server.' }, cors)
-        try {
-          const { status = 200, ...payload } = await auth.deleteAccount(req)
-          return send(res, status, payload, cors)
-        } catch (error) {
-          console.error('Gagal menghapus akun:', error.message)
-          return send(res, 502, { error: 'gagal' }, cors)
-        }
-      }
-      if (pathname === '/api/chat') {
-        if (req.method !== 'POST') return send(res, 405, { error: 'Metode tidak diizinkan.' }, cors)
-        return handleChat(req, res)
-      }
-      return send(res, 404, {}, cors)
-    }
+    if (pathname.startsWith('/api/')) return handleApi(req, res, pathname)
     if (vite) return vite.middlewares(req, res, () => { res.writeHead(404); res.end('Not found') })
     return serveStatic(res, pathname)
   }).listen(port, host, () => {
-    console.log(`Savora di http://${host}:${port} (${isProd ? 'prod' : 'dev'}, LLM ${key ? model : 'nonaktif (isi GEMINI_API_KEY)'}, login ${auth ? 'aktif' : 'belum dikonfigurasi'})`)
+    console.log(`Savora di http://${host === '0.0.0.0' ? 'localhost' : host}:${port} (${isProd ? 'prod' : 'dev'}, LLM ${key ? model : 'nonaktif (isi GEMINI_API_KEY)'}, login ${auth ? 'aktif' : 'belum dikonfigurasi'})`)
   })
 }
 
-start()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start()
