@@ -12,7 +12,7 @@ try { process.loadEnvFile() } catch (error) { if (error.code !== 'ENOENT') throw
 
 const isProd = process.env.NODE_ENV === 'production'
 const port = Number(process.env.PORT) || 3000
-const host = '0.0.0.0'
+const host = '127.0.0.1'
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const distDir = join(rootDir, 'dist')
 const auth = authFromEnv()
@@ -81,11 +81,11 @@ async function readJson(req) {
 
 function validState(state) {
   if (!state || typeof state !== 'object' || Array.isArray(state) ||
-      !Number.isFinite(state.monthly) || !state.saldoBase || !Number.isFinite(state.saldoBase.amount) ||
-      !state.goal || typeof state.goal.name !== 'string' || !Number.isFinite(state.goal.have) ||
-      !Number.isFinite(state.goal.target) || !state.budget ||
-      !CATS.every(category => Number.isFinite(state.budget[category])) ||
-      !Array.isArray(state.tx) || state.tx.length > 2000) return false
+    !Number.isFinite(state.monthly) || !state.saldoBase || !Number.isFinite(state.saldoBase.amount) ||
+    !state.goal || typeof state.goal.name !== 'string' || !Number.isFinite(state.goal.have) ||
+    !Number.isFinite(state.goal.target) || !state.budget ||
+    !CATS.every(category => Number.isFinite(state.budget[category])) ||
+    !Array.isArray(state.tx) || state.tx.length > 2000) return false
   return state.tx.every(transaction => transaction &&
     typeof transaction.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(transaction.d) &&
     ['masuk', 'keluar', 'pindah'].includes(transaction.type) && [...CATS, ...ACTIVITY_CATS].includes(transaction.cat) &&
@@ -101,9 +101,9 @@ async function handleChat(req, res) {
   }
   const { messages, state } = body || {}
   if (!Array.isArray(messages) || !messages.length || messages.length > 30 ||
-      messages.some(message => !message || !['user', 'assistant'].includes(message.role) ||
-        typeof message.content !== 'string' || !message.content.trim() || message.content.length > 1000) ||
-      messages.at(-1)?.role !== 'user' || !validState(state)) {
+    messages.some(message => !message || !['user', 'assistant'].includes(message.role) ||
+      typeof message.content !== 'string' || !message.content.trim() || message.content.length > 1000) ||
+    messages.at(-1)?.role !== 'user' || !validState(state)) {
     return send(res, 400, { error: 'permintaan tidak valid' }, cors)
   }
   const { history, earlier } = context(messages)
