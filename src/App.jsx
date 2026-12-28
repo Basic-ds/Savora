@@ -118,6 +118,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('savora-chat', JSON.stringify(chat.slice(-30))) } catch { /* diblokir */ } }, [chat])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1E6350' : '#0F3E31') // warna atas header
     try { localStorage.setItem('savora-theme', theme) } catch { /* tema tetap aktif untuk sesi ini */ }
   }, [theme])
   useEffect(() => {

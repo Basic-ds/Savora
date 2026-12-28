@@ -413,7 +413,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
       {busy && <div className="muted">Savi sedang mengecek…</div>}
     </div>
     <div className="my-3 flex flex-wrap gap-2">{[[Wallet, 'Cukupkah uangku?'], [ShoppingBag, 'Mau beli sepatu 300 ribu'], [TrendingUp, 'Apa pola belanjaku?']].map(([I, q]) => <button key={q} className="chip" onClick={() => send(q)}><I size={16} />{q}</button>)}</div>
-    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" autoComplete="off" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
+    <form className="flex gap-2" onSubmit={form((f, el) => { send(f.q); el.reset() })}><input name="q" enterKeyHint="send" autoComplete="off" aria-label="Pesan" placeholder="Tanya Savi" maxLength={500} /><button className="primary mt-1 rounded-xl px-4" aria-label="Kirim"><Send size={18} /></button></form>
     <div className="grid-cards mt-4">
       <Card title="Allowance Survival Planner" icon={CalendarClock} color={ACCENT.survival}>{status(s).late ? 'Perbarui tanggal uang saku di Budget dulu.' : `Belanja maksimal ${rp(status(s).limit)} per hari agar cukup ${status(s).days} hari.`}</Card>
       <Card title="Pola belanja" icon={ChartPie} color={ACCENT.pola}>{insight(s)}</Card>

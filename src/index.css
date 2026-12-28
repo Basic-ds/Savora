@@ -3,8 +3,9 @@
 :root[data-theme="dark"] { --bg:#000000; --bg-glow: transparent; --card:#141C19; --raise:#1B2622; --input:#1D2B26; --input-line:rgb(111 208 174 / .22); --fg:#EAF4F0; --mut:#9AB8AD; --pri:#6FD0AE; --on:#0C1E17; --mint:#193A2E; --neg:#F0A29D; --pos:#6FD0AE; --line:rgb(214 242 229 / .12); --card-shadow: 0 1px 2px rgb(0 0 0 / .45), 0 12px 28px rgb(0 0 0 / .4); --hero-bg: linear-gradient(145deg, #77DCB9 0%, #4FB491 100%); --hero-line: rgb(14 30 24 / .16); --hero-glow: rgb(255 255 255 / .24); --header-bg: linear-gradient(180deg, #1E6350 0%, #154A3B 100%); --header-line: rgb(111 208 174 / .24); --avatar-bg:#0B3026; --avatar-hover:#104033; color-scheme: dark }
 @layer base {
   html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent }
+  html { -webkit-text-size-adjust: 100% }
   body { background-color: var(--bg); background-image: radial-gradient(ellipse 95% 360px at 50% 0%, var(--bg-glow), transparent 72%); background-repeat: no-repeat; color: var(--fg); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums }
-  button { cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 140ms var(--ease) }
+  button { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 140ms var(--ease) }
   button:active { transform: scale(.97) }
   :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
   h1 { @apply mb-4 text-2xl font-medium; letter-spacing: -0.02em; text-wrap: balance }
@@ -16,7 +17,7 @@
   .savi svg { @apply block size-13 }
   .savi-anchor { position: relative; display: flex; align-items: center; gap: 12px }
   .savi-btn { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0; border-radius: 14px; line-height: 0; transition: transform 140ms var(--ease) }
-  .savi-btn:hover { transform: scale(1.04) }
+  @media (hover: hover) and (pointer: fine) { .savi-btn:hover { transform: scale(1.04) } }
   .savi-btn:active { transform: scale(.96) }
   .savi-pop { position: absolute; top: calc(100% + 10px); left: 0; z-index: 40; display: flex; align-items: baseline; gap: 6px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font-size: 13.5px; line-height: 1.25; white-space: nowrap; box-shadow: 0 12px 30px rgb(0 0 0 / .2); transform-origin: top left; opacity: 0; transform: scale(.95) translateY(-4px); pointer-events: none; transition: opacity 150ms var(--ease), transform 150ms var(--ease) }
   .savi-pop[data-open="true"] { opacity: 1; transform: none; pointer-events: auto }
@@ -24,7 +25,7 @@
   .savi-pop-sep { color: var(--mut) }
   .savi-pop-pct { font-weight: 500; color: var(--fg) }
   .avatar { @apply grid size-12 place-items-center rounded-full; background: var(--avatar-bg); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18), 0 2px 8px rgb(0 0 0 / .22); transition: transform 140ms var(--ease), background 140ms var(--ease) }
-  .avatar:hover { background: var(--avatar-hover) }
+  @media (hover: hover) and (pointer: fine) { .avatar:hover { background: var(--avatar-hover) } }
   .header-actions { @apply flex items-center gap-2 }
   main { @apply mx-auto max-w-[430px] px-4 pt-5; padding-bottom: calc(112px + env(safe-area-inset-bottom)) }
   .page-head { margin-bottom: 14px }
@@ -52,14 +53,14 @@
   .pos { color: var(--pos) }
   /* tombol sekunder: latar lebih pekat daripada tinta kartu (20% vs 9%), warnanya mengikuti kartu; di luar kartu berwarna memakai hijau Savora */
   .btn { @apply min-h-12 w-full rounded-[10px] border px-4 font-medium; background: color-mix(in srgb, var(--k, var(--pri)) 20%, var(--card)); border-color: color-mix(in srgb, var(--k, var(--pri)) 45%, transparent); transition: transform 140ms var(--ease), background 140ms var(--ease), filter 140ms var(--ease) }
-  .btn:hover { filter: brightness(0.98) }
+  @media (hover: hover) and (pointer: fine) { .btn:hover { filter: brightness(0.98) } }
   .primary, .seg [aria-pressed="true"] { background: var(--pri); color: var(--on); border-color: var(--pri); box-shadow: 0 3px 10px color-mix(in srgb, var(--pri) 24%, transparent) }
-  .primary:hover, .seg [aria-pressed="true"]:hover { filter: brightness(1.05) }
+  @media (hover: hover) and (pointer: fine) { .primary:hover, .seg [aria-pressed="true"]:hover { filter: brightness(1.05) } }
   .seg { @apply mb-4 flex gap-2 }
   .seg .btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; font-size: 14px; line-height: 1.25 }
   .field { @apply mb-2 block text-sm; color: var(--mut) }
   input, select { @apply mt-1 min-h-12 w-full min-w-0 rounded-[10px] border px-4 text-base; background: var(--input); color: var(--fg); border-color: var(--input-line); transition: background 140ms var(--ease), border-color 140ms var(--ease), box-shadow 140ms var(--ease) }
-  input:hover, select:hover { border-color: color-mix(in srgb, var(--pri) 42%, var(--input-line)) }
+  @media (hover: hover) and (pointer: fine) { input:hover, select:hover { border-color: color-mix(in srgb, var(--pri) 42%, var(--input-line)) } }
   input:focus, select:focus { outline: none; background: var(--card); border-color: var(--pri); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent) }
   input[aria-invalid="true"] { border-color: var(--neg) }
   input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neg) 18%, transparent) }
@@ -75,7 +76,7 @@
   .flow-seg.in { background: var(--pos) }
   .flow-seg.out { background: var(--neg) }
   .dot { @apply mr-2 inline-block size-3 rounded-full }
-  nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: var(--line); overflow: visible; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 22px rgb(0 0 0 / .06) }
+  nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t; background: var(--card); border-color: var(--line); overflow: visible; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 22px rgb(0 0 0 / .06) }
   .nav-inner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; width: 100%; max-width: 560px }
   nav button { @apply relative flex min-h-12 flex-col items-center justify-end gap-1 rounded-[10px] py-1 text-xs; color: var(--mut); transition: color 150ms var(--ease), transform 140ms var(--ease) }
   nav button[aria-current="page"] { color: var(--pri) }
@@ -91,26 +92,28 @@
   .bubble { @apply max-w-[88%] rounded-2xl border p-3 whitespace-pre-wrap; background: var(--card); border-color: var(--line) }
   .bubble.user { @apply self-end; background: var(--pri); color: var(--on) }
   .chip { @apply flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-sm; background: var(--mint) }
-  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-[20px] border p-4 opacity-0; background: var(--bg); color: var(--fg); border-color: var(--line); box-shadow: 0 18px 44px rgb(0 0 0 / .22); max-height: calc(100dvh - 96px); transform-origin: top right; transform: scale(.95); transition: opacity 150ms var(--ease), transform 150ms var(--ease) }
+  dialog { @apply m-0 mt-20 mr-3 ml-auto w-[calc(100%-24px)] max-w-sm rounded-[20px] border p-4 opacity-0; background: var(--bg); color: var(--fg); border-color: var(--line); box-shadow: 0 18px 44px rgb(0 0 0 / .22); max-height: calc(100dvh - 96px); overscroll-behavior: contain; transform-origin: top right; transform: scale(.95); transition: opacity 150ms var(--ease), transform 150ms var(--ease) }
   dialog[open] { opacity: 1; transform: none }
   dialog[open][data-closing="true"] { opacity: 0; transform: scale(.95); pointer-events: none }
   @starting-style { dialog[open] { opacity: 0; transform: scale(.95) } }
-  dialog::backdrop { background-color: rgb(0 0 0 / 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transition: background-color 150ms var(--ease), backdrop-filter 150ms var(--ease), -webkit-backdrop-filter 150ms var(--ease) }
-  dialog[open]::backdrop { background-color: rgb(0 0 0 / .46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px) }
-  dialog[open][data-closing="true"]::backdrop { background-color: rgb(0 0 0 / 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px) }
-  @starting-style { dialog[open]::backdrop { background-color: rgb(0 0 0 / 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px) } }
+  dialog::backdrop { background-color: rgb(0 0 0 / 0); transition: background-color 150ms var(--ease) }
+  dialog[open]::backdrop { background-color: rgb(0 0 0 / .46) }
+  dialog[open][data-closing="true"]::backdrop { background-color: rgb(0 0 0 / 0) }
+  @starting-style { dialog[open]::backdrop { background-color: rgb(0 0 0 / 0) } }
   .dialog-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px }
   .dialog-head h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; flex: 1; min-width: 0 }
   .dialog-icon-btn { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin-right: -8px; border-radius: 10px; color: var(--fg); transition: background 140ms var(--ease) }
   .dialog-back-btn { margin-right: 0; margin-left: -8px }
-  .dialog-icon-btn:hover, .dialog-icon-btn:active { background: color-mix(in srgb, var(--fg) 8%, transparent) }
+  .dialog-icon-btn:active { background: color-mix(in srgb, var(--fg) 8%, transparent) }
+  @media (hover: hover) and (pointer: fine) { .dialog-icon-btn:hover { background: color-mix(in srgb, var(--fg) 8%, transparent) } }
   .settings-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 14px 16px; text-align: left; transition: transform 140ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease) }
-  .settings-link:hover { border-color: color-mix(in srgb, var(--k) 55%, transparent); background: color-mix(in srgb, var(--k) 13%, var(--card)) }
+  @media (hover: hover) and (pointer: fine) { .settings-link:hover { border-color: color-mix(in srgb, var(--k) 55%, transparent); background: color-mix(in srgb, var(--k) 13%, var(--card)) } }
   .settings-link-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0 }
   .settings-link-title { font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--fg) }
   .settings-link-sub { font-size: 13px; line-height: 1.25; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .submenu-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin-top: 14px; padding: 12px 12px 2px; margin-inline: -12px; width: calc(100% + 24px); border-top: 1px solid color-mix(in srgb, var(--k, var(--line)) 22%, var(--line)); border-radius: 0 0 10px 10px; text-align: left; transition: background 140ms var(--ease) }
-  .submenu-row:hover, .submenu-row:active { background: color-mix(in srgb, var(--k, var(--pri)) 10%, transparent) }
+  .submenu-row:active { background: color-mix(in srgb, var(--k, var(--pri)) 10%, transparent) }
+  @media (hover: hover) and (pointer: fine) { .submenu-row:hover { background: color-mix(in srgb, var(--k, var(--pri)) 10%, transparent) } }
   .autosave-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; text-align: left; cursor: pointer }
   .switch-body { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
@@ -130,11 +133,12 @@
   .tx-list > .row { padding: 10px 0 }
   .tx-list > .row + .row { border-top: 1px solid var(--line) }
   .row-del { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin-right: -10px; border-radius: 10px; color: var(--mut); font-size: 20px; line-height: 1 }
-  .row-del:hover, .row-del:active { color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, transparent) }
+  .row-del:active { color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, transparent) }
+  @media (hover: hover) and (pointer: fine) { .row-del:hover { color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, transparent) } }
   .picker-group { @apply mb-3.5 }
   .type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px }
   .type-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--input-line); background: var(--input); color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.2; text-align: center; transition: transform 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
-  .type-btn:hover { border-color: color-mix(in srgb, var(--k) 45%, var(--input-line)) }
+  @media (hover: hover) and (pointer: fine) { .type-btn:hover { border-color: color-mix(in srgb, var(--k) 45%, var(--input-line)) } }
   .type-btn svg { flex-shrink: 0; color: var(--k) }
   .type-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--k) 18%, var(--card)); border-color: var(--k); color: var(--fg) }
   .cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px }
@@ -155,7 +159,8 @@
   .donut-sub { font-size: 12px; color: var(--mut); margin-top: 2px }
   .donut-legend { display: flex; flex-direction: column; gap: 4px; width: 100% }
   .legend-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--fg); font-size: 14px; text-align: left; transition: opacity 150ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease) }
-  .legend-row:hover, .legend-row.is-active { background: color-mix(in srgb, var(--k) 11%, var(--card)); border-color: color-mix(in srgb, var(--k) 35%, transparent) }
+  .legend-row.is-active { background: color-mix(in srgb, var(--k) 11%, var(--card)); border-color: color-mix(in srgb, var(--k) 35%, transparent) }
+  @media (hover: hover) and (pointer: fine) { .legend-row:hover { background: color-mix(in srgb, var(--k) 11%, var(--card)); border-color: color-mix(in srgb, var(--k) 35%, transparent) } }
   .legend-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0 }
   .legend-icon { color: var(--k); flex-shrink: 0 }
   .legend-name { flex: 1; min-width: 0; font-weight: 500; line-height: 1.25 }
