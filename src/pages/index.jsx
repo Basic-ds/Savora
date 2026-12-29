@@ -57,7 +57,7 @@ function DailyLimit({ n }) {
             <div className={'daily-focus-val ' + (isOver ? 'neg' : 'pos')}>{rp(isOver ? overAmt : left)}</div>
           </div>
           <div className="daily-bar-wrap" role="img" aria-label={isOver ? `Terpakai ${rp(spent)}, lewat batas ${rp(overAmt)} dari batas harian ${rp(limit)}` : `Terpakai ${rp(spent)}, aman dibelanjakan ${rp(left)} dari batas harian ${rp(limit)}`}>
-            <div className={'daily-bar' + (isOver ? ' is-over' : '')}>
+            <div className="daily-bar">
               {isOver ? (
                 <>
                   {limit > 0 && <div className="daily-seg limit" style={{ width: `${spentPct}%` }} />}
@@ -123,7 +123,6 @@ function BudgetSummary({ used, max }) {
             </>
           )}
         </div>
-        {isOver && max > 0 && <span className="daily-mark" style={{ left: `${firstPct}%` }} aria-hidden="true" />}
       </div>
       <div className="daily-stats">
         <div className="daily-stat">

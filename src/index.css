@@ -174,7 +174,6 @@
   .daily-limit-status { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--k) 14%, var(--card)); color: var(--k); font-size: 12px; font-weight: 500; line-height: 1 }
   .daily-limit-status.is-over { background: color-mix(in srgb, var(--neg) 16%, var(--card)); color: var(--neg) }
   .daily-bar { position: relative; display: flex; height: 20px; width: 100%; overflow: hidden; border-radius: 999px; background: var(--line); gap: 2px }
-  .daily-bar.is-over { gap: 0 }
   .daily-seg { height: 100%; min-width: 0; transition: opacity 150ms var(--ease) }
   .daily-seg.spent { background: #3B78B8 }
   .daily-seg.spent.warn { background: #D0743C }
@@ -182,7 +181,6 @@
   .daily-seg.limit { background: color-mix(in srgb, var(--pri) 65%, var(--card)) }
   .daily-seg.over { background: var(--neg) }
   .daily-bar-wrap { position: relative; padding: 6px 0 4px }
-  .daily-mark { position: absolute; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--fg); transform: translateX(-1px); pointer-events: none }
   .daily-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px }
   .daily-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
   .daily-stat-end { align-items: flex-end; text-align: right }
