@@ -79,8 +79,6 @@
   .dot { @apply mr-2 inline-block size-3 rounded-full }
   nav { @apply fixed inset-x-0 bottom-0 flex justify-center border-t; background: var(--card); border-color: var(--line); overflow: visible; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 22px rgb(0 0 0 / .06); transition: transform 140ms var(--ease), opacity 140ms var(--ease) }
   html[data-kb="true"] nav { transform: translateY(calc(100% + 36px)); opacity: 0; pointer-events: none }
-  html[data-kb="true"] main { padding-bottom: 24px }
-  html[data-kb="true"] dialog { margin-top: 12px; max-height: calc(100dvh - 24px) }
   .nav-inner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; width: 100%; max-width: 560px }
   nav button { @apply relative flex min-h-12 flex-col items-center justify-end gap-1 rounded-[10px] py-1 text-xs; color: var(--mut); transition: color 150ms var(--ease), transform 140ms var(--ease) }
   nav button[aria-current="page"] { color: var(--pri) }

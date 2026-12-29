@@ -209,20 +209,36 @@ export default function App() {
     const nonText = new Set(['file', 'checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'hidden'])
     const isField = el => el instanceof HTMLElement && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !nonText.has(el.type)))
     const coarse = () => Boolean(matchMedia?.('(pointer: coarse)').matches)
-    const center = (behavior = 'smooth') => {
+    const ensureVisible = () => {
       const el = document.activeElement
       if (!(el instanceof HTMLElement) || (el.tagName !== 'INPUT' && el.tagName !== 'SELECT' && el.tagName !== 'TEXTAREA')) return
-      const smooth = behavior === 'smooth' && !matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+      const vv = window.visualViewport
+      const vvTop = vv?.offsetTop || 0
+      const vvBottom = vv ? vv.offsetTop + vv.height : window.innerHeight
+      const rect = el.getBoundingClientRect()
+      const dlg = el.closest('dialog')
+      if (dlg) {
+        const dRect = dlg.getBoundingClientRect()
+        const topSafe = Math.max(dRect.top + 12, vvTop + 8)
+        const botSafe = Math.min(dRect.bottom - 12, vvBottom - 12)
+        if (rect.bottom > botSafe) dlg.scrollTop += rect.bottom - botSafe + 12
+        else if (rect.top < topSafe) dlg.scrollTop -= topSafe - rect.top + 12
+        return
+      }
+      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom || 0
+      const navTop = root.dataset.kb === 'true' ? Infinity : (document.querySelector('nav')?.getBoundingClientRect().top ?? Infinity)
+      const topSafe = Math.max(vvTop + 12, headerBottom + 12)
+      const botSafe = Math.min(vvBottom - 16, navTop - 28)
+      if (rect.bottom > botSafe) window.scrollBy(0, rect.bottom - botSafe + 16)
+      else if (rect.top < topSafe) window.scrollBy(0, rect.top - topSafe - 16)
     }
-    let maxH = Math.max(window.innerHeight, window.visualViewport?.height || 0), shrunk = false, t1 = 0, t2 = 0, tOut = 0
+    let maxH = Math.max(window.innerHeight, window.visualViewport?.height || 0), shrunk = false, tCheck = 0, tOut = 0
     const onFocusIn = e => {
       clearTimeout(tOut)
       if (!isField(e.target) && e.target?.tagName !== 'SELECT') return
       if (isField(e.target) && coarse()) root.dataset.kb = 'true'
-      clearTimeout(t1); clearTimeout(t2)
-      t1 = setTimeout(() => center('smooth'), 60)
-      t2 = setTimeout(() => center('smooth'), 280)
+      clearTimeout(tCheck)
+      tCheck = setTimeout(ensureVisible, 260)
     }
     const onFocusOut = () => {
       clearTimeout(tOut)
@@ -234,7 +250,7 @@ export default function App() {
       maxH = Math.max(maxH, window.innerHeight, vv.height)
       if (vv.height < maxH * 0.82) {
         shrunk = true
-        if (isField(document.activeElement)) { root.dataset.kb = 'true'; center('auto') }
+        if (isField(document.activeElement)) { root.dataset.kb = 'true'; ensureVisible() }
       } else if (shrunk && vv.height >= maxH * 0.9) {
         shrunk = false
         delete root.dataset.kb
@@ -246,7 +262,7 @@ export default function App() {
     window.visualViewport?.addEventListener('resize', onVvResize)
     window.addEventListener('orientationchange', onOrient)
     return () => {
-      clearTimeout(t1); clearTimeout(t2); clearTimeout(tOut)
+      clearTimeout(tCheck); clearTimeout(tOut)
       delete root.dataset.kb
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', onFocusOut)
