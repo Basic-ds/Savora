@@ -27,7 +27,7 @@ export default function App() {
   latest.current = s
   const [closing, setClosing] = useState(false), [mounted, setMounted] = useState(false), [saviOpen, setSaviOpen] = useState(false)
   const [booting, setBooting] = useState(() => !matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  const [session, setSession] = useState(null), [status, setStatus] = useState('guest'), [choice, setChoice] = useState(null)
+  const [session, setSession] = useState(null), [status, setStatus] = useState('guest'), [choice, setChoice] = useState(null), [recovery, setRecovery] = useState(false)
   const busy = useRef(false), again = useRef(false)
   const rawSet = next => { latest.current = next; setState(next) }
   const closeDialog = () => setOpen(false)
@@ -75,17 +75,17 @@ export default function App() {
     setChoice(null); setStatus('syncing')
     try { await finish(adopt(latest.current, remote, mode), 'savora-synced-' + session.user.id); setStatus('idle') } catch { setStatus('error') }
   }
-  const api = async (url, body, token) => {
-    const r = await fetch(apiUrl(url), { method: body === undefined ? 'DELETE' : 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) })
+  const api = async (url, body, token, method = body === undefined ? 'DELETE' : 'POST') => {
+    const r = await fetch(apiUrl(url), { method, headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body === undefined ? undefined : JSON.stringify(body) })
     return { ok: r.ok, ...(await r.json().catch(() => ({}))) }
   }
   const leave = () => {
     try { if (uid) localStorage.removeItem('savora-synced-' + uid) } catch { /* abaikan */ }
-    rawSet(seed()); setChat([]); closeDialog()
+    setRecovery(false); rawSet(seed()); setChat([]); closeDialog()
   }
   const reason = e => e.code === 'email_not_confirmed' ? { code: 'email_not_confirmed', message: 'Email belum dikonfirmasi. Cek emailmu dulu.' } : e.code === 'invalid_credentials' ? 'Email atau password salah.' : 'Gagal masuk. Coba lagi.'
   const account = {
-    enabled: !!supabase, session, status, name: s.name, email: session?.user?.email,
+    enabled: !!supabase, session, status, name: s.name, email: session?.user?.email, recovery,
     login: async (email, password) => {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       return error ? reason(error) : ''
@@ -118,9 +118,47 @@ export default function App() {
       })
       return error ? 'Gagal mengirim ulang email verifikasi. Coba lagi sebentar lagi.' : ''
     },
+    requestReset: async email => {
+      const clean = email.trim()
+      if (!clean) return 'Masukkan email terlebih dahulu.'
+      const { error } = await supabase.auth.resetPasswordForEmail(clean, { redirectTo: authRedirectUrl() })
+      if (error) return error.code === 'over_email_send_rate_limit' ? 'Terlalu sering meminta reset. Tunggu sebentar lagi.' : 'Gagal mengirim email reset. Coba lagi.'
+      return ''
+    },
+    resetWithOtp: async ({ email, otp: rawOtp, password }) => {
+      const otp = String(rawOtp || '').replace(/\D/g, '')
+      if (!/^\d{6,8}$/.test(otp)) return 'Masukkan kode reset dari email (6–8 digit).'
+      if (!password || password.length < 8) return 'Password baru minimal 8 karakter.'
+      const { error: otpErr } = await supabase.auth.verifyOtp({ email: email.trim(), token: otp, type: 'recovery' })
+      if (otpErr) return 'Kode reset tidak valid atau sudah kedaluwarsa.'
+      const { error: updErr } = await supabase.auth.updateUser({ password })
+      if (updErr) return 'Gagal memperbarui password. Coba password yang lebih kuat.'
+      setRecovery(false)
+      toast('Password berhasil diperbarui.')
+      return ''
+    },
+    updatePassword: async password => {
+      if (!password || password.length < 8) return 'Password baru minimal 8 karakter.'
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) return 'Gagal memperbarui password. Coba lagi.'
+      setRecovery(false)
+      toast('Password berhasil diperbarui.')
+      return ''
+    },
+    cancelRecovery: () => setRecovery(false),
+    requestDeleteOtp: async () => {
+      if (!session?.user?.email) return 'Belum masuk.'
+      const { error } = await supabase.auth.signInWithOtp({
+        email: session.user.email,
+        options: { shouldCreateUser: false },
+      })
+      return error ? 'Gagal mengirim kode OTP. Tunggu sebentar lalu coba lagi.' : ''
+    },
     logout: async () => { await syncNow(); await supabase.auth.signOut(); leave(); toast('Kamu sudah keluar.'); return '' },
-    remove: async () => {
-      const r = await api('/api/account', undefined, session.access_token)
+    remove: async rawOtp => {
+      const otp = String(rawOtp || '').replace(/\D/g, '')
+      if (!/^\d{6,8}$/.test(otp)) return 'Masukkan kode verifikasi email (6–8 digit).'
+      const r = await api('/api/account', { otp }, session.access_token, 'DELETE')
       if (!r.ok) return r.error || 'Gagal menghapus akun.'
       await supabase.auth.signOut(); leave(); toast('Akun dihapus.'); return ''
     },
@@ -133,7 +171,17 @@ export default function App() {
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, sess) => setSession(sess))
+    const { data } = supabase.auth.onAuthStateChange((event, sess) => {
+      setSession(sess)
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecovery(true)
+        setPanelView('profile')
+        setClosing(false)
+        setOpen(true)
+      } else if (event === 'SIGNED_OUT') {
+        setRecovery(false)
+      }
+    })
     return () => data.subscription.unsubscribe()
   }, [])
   const uid = session?.user?.id
@@ -161,12 +209,23 @@ export default function App() {
       if (!supabase) return
       const tokens = extractAuthTokens(url)
       if (!tokens) return
+      let ok = false
       if (tokens.access_token && tokens.refresh_token) {
         const { error } = await supabase.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token })
-        if (!error) toast('Email berhasil diverifikasi.')
+        ok = !error
       } else if (tokens.code) {
         const { error } = await supabase.auth.exchangeCodeForSession(tokens.code)
-        if (!error) toast('Email berhasil diverifikasi.')
+        ok = !error
+      }
+      if (!ok) return
+      if (tokens.type === 'recovery') {
+        setRecovery(true)
+        setPanelView('profile')
+        setClosing(false)
+        setOpen(true)
+        toast('Silakan buat password baru.')
+      } else {
+        toast('Email berhasil diverifikasi.')
       }
     },
     onBack: () => {

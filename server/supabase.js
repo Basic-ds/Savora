@@ -5,6 +5,9 @@ import { createAuth } from './auth.js'
 export function authFromEnv(env = process.env) {
   const { VITE_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceKey } = env
   if (!url || !serviceKey) return null
-  return createAuth({ admin: createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) })
+  const opts = { auth: { persistSession: false, autoRefreshToken: false } }
+  const admin = createClient(url, serviceKey, opts)
+  // Gunakan instance client terpisah per verifikasi agar session in-memory admin tidak pernah tertimpa.
+  const verifyEmailOtp = (email, token) => createClient(url, serviceKey, opts).auth.verifyOtp({ email, token, type: 'email' })
+  return createAuth({ admin, verifyEmailOtp })
 }
-

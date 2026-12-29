@@ -214,8 +214,12 @@ export async function handleApi(req, res, forcedPathname = null) {
   if (pathname === '/api/account') {
     if (req.method !== 'DELETE') return send(res, 405, { error: 'Metode tidak diizinkan.' }, cors)
     if (!auth) return send(res, 503, { error: 'Login belum dikonfigurasi di server.' }, cors)
+    let body
+    try { body = await readJson(req) } catch (error) {
+      return send(res, error.status || 400, { error: error.message }, cors)
+    }
     try {
-      const { status = 200, ...payload } = await auth.deleteAccount(req)
+      const { status = 200, ...payload } = await auth.deleteAccount(req, body)
       return send(res, status, payload, cors)
     } catch (error) {
       console.error('Gagal menghapus akun:', error.message)
