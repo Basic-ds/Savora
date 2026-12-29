@@ -9,11 +9,13 @@ export const isNative = () => Capacitor.isNativePlatform()
 
 export const authRedirectUrl = () => isNative() ? AUTH_DEEP_LINK : window.location.origin
 
-export async function syncNativeChrome(theme) {
+export async function syncNativeChrome() {
   if (!isNative()) return
+  const sysDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
   try {
-    await StatusBar.setStyle({ style: Style.Dark }) // header Savora selalu gelap/emerald dengan teks putih
-    await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#1E6350' : '#0F3E31' })
+    await StatusBar.setOverlaysWebView({ overlay: false })
+    await StatusBar.setStyle({ style: Style.Default })
+    await StatusBar.setBackgroundColor({ color: sysDark ? '#000000' : '#FFFFFF' })
   } catch { /* abaikan pada platform yang tidak mendukung */ }
 }
 

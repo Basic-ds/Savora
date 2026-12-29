@@ -48,6 +48,19 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Generate Android app icon
+        run: |
+          command -v convert >/dev/null || (sudo apt-get update && sudo apt-get install -y imagemagick)
+          res="android/app/src/main/res"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#E4F3DD</color>\n</resources>\n' > "$res/values/ic_launcher_background.xml"
+          for pair in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            d=${pair%%:*}; rest=${pair#*:}; sz=${rest%%:*}; fg=${rest#*:}; inner=$((fg * 78 / 100))
+            mkdir -p "$res/mipmap-$d"
+            convert public/icon-512.png -resize "${sz}x${sz}" "$res/mipmap-$d/ic_launcher.png"
+            convert public/icon-512.png -resize "${sz}x${sz}" \( +clone -threshold -1 -negate -fill white -draw "circle $((sz/2)),$((sz/2)) $((sz/2)),0" \) -alpha off -compose CopyOpacity -composite "$res/mipmap-$d/ic_launcher_round.png"
+            convert public/icon-512.png -resize "${inner}x${inner}" -background "#E4F3DD" -gravity center -extent "${fg}x${fg}" "$res/mipmap-$d/ic_launcher_foreground.png"
+          done
+
       - name: Build Debug APK
         run: |
           chmod +x android/gradlew
