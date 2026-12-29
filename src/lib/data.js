@@ -34,11 +34,11 @@ export const words = n => {
   return (q * u !== x ? 'sekitar ' : '') + (n < 0 ? 'minus ' : '') + q.toLocaleString('id-ID') + ' ' + w
 }
 const newId = () => globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
-const tx = (n, amt, cat, note, type = 'keluar') => ({ id: newId(), d: ago(n), amt, cat, note, type })
+const tx = (id, n, amt, cat, note, type = 'keluar') => ({ id: `00000000-0000-4000-8000-00000000000${id}`, d: ago(n), amt, cat, note, type })
 export const seed = () => ({ name: 'Guest', monthly: 1500000, saldoBase: { amount: 850000, at: new Date().toISOString() }, next: ago(-14), set: 100000,
   goal: { name: 'Laptop bekas', target: 3000000, have: 200000, due: ago(-168) },
   budget: { Makan: 600000, Transport: 200000, Kuliah: 150000, Hiburan: 150000, Lainnya: 100000 },
-  tx: [tx(0, 18000, 'Makan', 'Nasi ayam'), tx(1, 135000, 'Hiburan', 'Nonton dan kopi'), tx(2, 22000, 'Transport', 'Ojek'), tx(3, 25000, 'Makan', 'Makan siang'), tx(9, 20000, 'Makan', 'Warteg'), tx(12, 1500000, 'Lainnya', 'Uang saku', 'masuk')] })
+  tx: [tx(1, 0, 18000, 'Makan', 'Nasi ayam'), tx(2, 1, 135000, 'Hiburan', 'Nonton dan kopi'), tx(3, 2, 22000, 'Transport', 'Ojek'), tx(4, 3, 25000, 'Makan', 'Makan siang'), tx(5, 9, 20000, 'Makan', 'Warteg'), tx(6, 12, 1500000, 'Lainnya', 'Uang saku', 'masuk')] })
 // data lama menyimpan saldo langsung; sekarang saldo = saldo dasar + transaksi yang dibuat sesudahnya
 // nama tampilan: bebas dan boleh sama dengan orang lain, maksimal 20 karakter
 export const NAME_MAX = 20

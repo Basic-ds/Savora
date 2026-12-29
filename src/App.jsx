@@ -79,7 +79,10 @@ export default function App() {
     const r = await fetch(apiUrl(url), { method: body === undefined ? 'DELETE' : 'POST', headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) })
     return { ok: r.ok, ...(await r.json().catch(() => ({}))) }
   }
-  const leave = () => { rawSet(seed()); setChat([]); closeDialog() }
+  const leave = () => {
+    try { if (uid) localStorage.removeItem('savora-synced-' + uid) } catch { /* abaikan */ }
+    rawSet(seed()); setChat([]); closeDialog()
+  }
   const reason = e => e.code === 'email_not_confirmed' ? { code: 'email_not_confirmed', message: 'Email belum dikonfirmasi. Cek emailmu dulu.' } : e.code === 'invalid_credentials' ? 'Email atau password salah.' : 'Gagal masuk. Coba lagi.'
   const account = {
     enabled: !!supabase, session, status, name: s.name, email: session?.user?.email,
@@ -119,7 +122,6 @@ export default function App() {
     remove: async () => {
       const r = await api('/api/account', undefined, session.access_token)
       if (!r.ok) return r.error || 'Gagal menghapus akun.'
-      try { localStorage.removeItem('savora-synced-' + session.user.id) } catch { /* abaikan */ }
       await supabase.auth.signOut(); leave(); toast('Akun dihapus.'); return ''
     },
   }

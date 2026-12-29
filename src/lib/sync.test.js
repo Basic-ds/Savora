@@ -54,3 +54,12 @@ test('cloud: baris dikirim dengan user_id dan RLS menentukan yang terbaca', asyn
   assert.deepEqual([sent.transactions[0].user_id, Object.keys(sent.user_state.data)], ['u1', ['goal']])
   assert.deepEqual(await pull(client), { tx: [], state: null })
 })
+test('data contoh memakai UUID tetap sehingga tidak menduplikasi transaksi saat sinkron', () => {
+  const a = seed(), b = seed()
+  assert.deepEqual(a.tx.map(t => t.id), b.tx.map(t => t.id))
+  for (const t of a.tx) assert.match(t.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  const remote = { tx: b.tx.map(t => row(t, T1)), state: null }
+  assert.equal(merge(a, remote).state.tx.length, a.tx.length)
+  assert.deepEqual(adopt(a, { tx: [], state: { data: {} } }, 'account').state.tx, [])
+})
+
