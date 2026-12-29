@@ -352,25 +352,26 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
   const patchProposal = (proposalId, patch) =>
     setChat(prev => prev.map(m => ({ ...m, proposals: m.proposals?.map(p => (p.id === proposalId ? { ...p, ...patch } : p)) })))
   const commit = state => { stateRef.current = state; setS(state) }
-  const undo = (id, rec) => {
+  const undo = (id, rec, toastId) => {
     const r = revert(getS(), rec) // getS: data terbaru, juga saat toast ditekan dari halaman lain
     if (!r.ok) return toast.error('Data ini sudah diubah lagi, jadi tidak bisa diurungkan.')
+    if (toastId !== undefined) toast.dismiss(toastId)
     commit(r.state)
-    patchProposal(id, { status: 'diurungkan', record: undefined })
+    patchProposal(id, { status: 'diurungkan', record: undefined, toastId: undefined })
     toast('Perubahan diurungkan.')
   }
   const approve = proposal => {
     if (decided.current.has(proposal.id)) return // jangan terapkan dua kali
     decided.current.add(proposal.id)
-    const prev = stateRef.current
+    const prev = getS ? getS() : stateRef.current
     if (!check(prev, proposal).ok) {
       patchProposal(proposal.id, { status: 'batal' })
       return toast.error('Data sudah berubah sejak usulan dibuat. Usulan dibatalkan, periksa lagi datamu.')
     }
     const next = apply(prev, proposal).state, rec = record(prev, next)
     commit(next)
-    patchProposal(proposal.id, { status: 'disetujui', record: rec })
-    toast('Perubahan diterapkan.', { duration: 6000, action: { label: 'Urungkan', onClick: () => undo(proposal.id, rec) } })
+    const toastId = toast('Perubahan diterapkan.', { duration: 6000, action: { label: 'Urungkan', onClick: () => undo(proposal.id, rec, toastId) } })
+    patchProposal(proposal.id, { status: 'disetujui', record: rec, toastId })
   }
   const choose = (mi, oi) => {
     const o = chat[mi].decision.options[oi]
@@ -453,7 +454,7 @@ export function Assistant({ s, setS, getS, chat, setChat, go }) {
         {m.steps?.map((x, j) => <div key={j} className="muted flex items-center gap-1"><Check size={14} />{x}</div>)}{m.role === 'assistant' ? m.content.split('\n').filter(Boolean).map((l, j) => { const [, head, rest] = l.match(/^(Analisis:|Saran:)?\s*(.*)$/); return <p key={j} className={head ? 'mt-2' : ''}>{head && <b className="block">{head.slice(0, -1)}</b>}{rest}</p> }) : m.content}
         {m.offline && <div className="muted">Mode tanpa LLM</div>}{m.cached && <div className="muted">Dari jawaban sebelumnya</div>}
         {m.decision && <DecisionCard decision={m.decision} onPick={oi => choose(i, oi)} />}
-        {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} status={p.status} onApprove={approve} onReject={reject} onUndo={p => undo(p.id, p.record)} />)}
+        {m.proposals?.map(p => <ProposalCard key={p.id} proposal={p} status={p.status} onApprove={approve} onReject={reject} onUndo={p => undo(p.id, p.record, p.toastId)} />)}
         {m.role === 'assistant' && i === chat.length - 1 && <div className="mt-2 flex flex-wrap gap-2">{actions(s).map(a => <button key={a.label} className="chip" onClick={() => go(a.tab, a.view)}>{a.label}</button>)}</div>}</div>)}
       {busy && (
         <div ref={progressRef} className="bubble assistant ai-progress enter" role="status" aria-live="polite" aria-label="Progres Savi">

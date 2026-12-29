@@ -1,5 +1,6 @@
 // catatan undo berupa data biasa, supaya ikut tersimpan bersama chat
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const stripTx = t => (t ? (({ updatedAt, ...rest }) => rest)(t) : null)
 const GROUPS = {
   budget: s => s.budget,
   alloc: s => ({ budgetAlloc: s.budgetAlloc }),
@@ -19,7 +20,7 @@ export function record(prev, next) {
 export function revert(current, r) {
   const s = JSON.parse(JSON.stringify(current))
   const target = group => group === 'top' || group === 'base' || group === 'alloc' ? s : s[group]
-  const changed = r.tx.some(c => !same(s.tx.find(t => t.id === c.id) || null, c.now)) ||
+  const changed = r.tx.some(c => !same(stripTx(s.tx.find(t => t.id === c.id) || null), stripTx(c.now))) ||
     r.fields.some(f => !same(target(f.group)[f.key], f.now))
   if (changed) return { ok: false }
   for (const c of r.tx) {

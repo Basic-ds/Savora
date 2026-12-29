@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
@@ -11,11 +11,11 @@ export const authRedirectUrl = () => isNative() ? AUTH_DEEP_LINK : window.locati
 
 export async function syncNativeChrome() {
   if (!isNative()) return
-  const sysDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
   try {
+    await SystemBars.setStyle({ style: SystemBarsStyle.Dark })
     await StatusBar.setOverlaysWebView({ overlay: false })
-    await StatusBar.setStyle({ style: Style.Default })
-    await StatusBar.setBackgroundColor({ color: sysDark ? '#000000' : '#FFFFFF' })
+    await StatusBar.setStyle({ style: Style.Dark })
+    await StatusBar.setBackgroundColor({ color: '#000000' })
   } catch { /* abaikan pada platform yang tidak mendukung */ }
 }
 

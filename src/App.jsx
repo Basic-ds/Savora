@@ -204,6 +204,56 @@ export default function App() {
     syncNativeChrome(theme)
     try { localStorage.setItem('savora-theme', theme) } catch { /* tema tetap aktif untuk sesi ini */ }
   }, [theme])
+  useEffect(() => {
+    const root = document.documentElement
+    const nonText = new Set(['file', 'checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'hidden'])
+    const isField = el => el instanceof HTMLElement && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !nonText.has(el.type)))
+    const coarse = () => Boolean(matchMedia?.('(pointer: coarse)').matches)
+    const center = (behavior = 'smooth') => {
+      const el = document.activeElement
+      if (!(el instanceof HTMLElement) || (el.tagName !== 'INPUT' && el.tagName !== 'SELECT' && el.tagName !== 'TEXTAREA')) return
+      const smooth = behavior === 'smooth' && !matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+    }
+    let maxH = Math.max(window.innerHeight, window.visualViewport?.height || 0), shrunk = false, t1 = 0, t2 = 0, tOut = 0
+    const onFocusIn = e => {
+      clearTimeout(tOut)
+      if (!isField(e.target) && e.target?.tagName !== 'SELECT') return
+      if (isField(e.target) && coarse()) root.dataset.kb = 'true'
+      clearTimeout(t1); clearTimeout(t2)
+      t1 = setTimeout(() => center('smooth'), 60)
+      t2 = setTimeout(() => center('smooth'), 280)
+    }
+    const onFocusOut = () => {
+      clearTimeout(tOut)
+      tOut = setTimeout(() => { if (!isField(document.activeElement)) delete root.dataset.kb }, 80)
+    }
+    const onVvResize = () => {
+      const vv = window.visualViewport
+      if (!vv) return
+      maxH = Math.max(maxH, window.innerHeight, vv.height)
+      if (vv.height < maxH * 0.82) {
+        shrunk = true
+        if (isField(document.activeElement)) { root.dataset.kb = 'true'; center('auto') }
+      } else if (shrunk && vv.height >= maxH * 0.9) {
+        shrunk = false
+        delete root.dataset.kb
+      }
+    }
+    const onOrient = () => { maxH = 0; shrunk = false }
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+    window.visualViewport?.addEventListener('resize', onVvResize)
+    window.addEventListener('orientationchange', onOrient)
+    return () => {
+      clearTimeout(t1); clearTimeout(t2); clearTimeout(tOut)
+      delete root.dataset.kb
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('focusout', onFocusOut)
+      window.visualViewport?.removeEventListener('resize', onVvResize)
+      window.removeEventListener('orientationchange', onOrient)
+    }
+  }, [])
   useEffect(() => bindNativeListeners({
     onAuthUrl: async url => {
       if (!supabase) return

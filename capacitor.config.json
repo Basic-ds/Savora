@@ -14,11 +14,13 @@
       "showSpinner": false
     },
     "SystemBars": {
-      "insetsHandling": "native"
+      "insetsHandling": "native",
+      "style": "DARK"
     },
     "StatusBar": {
       "overlaysWebView": false,
-      "style": "DEFAULT"
+      "style": "DARK",
+      "backgroundColor": "#000000"
     }
   }
 }

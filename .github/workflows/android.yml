@@ -46,6 +46,23 @@ jobs:
               }
             '
           fi
+          node -e '
+            const fs = require("fs"), mp = "android/app/src/main/AndroidManifest.xml";
+            let m = fs.readFileSync(mp, "utf8");
+            if (!m.includes("windowSoftInputMode")) {
+              m = m.replace("android:exported=\"true\"", "android:exported=\"true\"\n            android:windowSoftInputMode=\"adjustResize\"");
+              fs.writeFileSync(mp, m);
+            }
+            const sp = "android/app/src/main/res/values/styles.xml";
+            let st = fs.readFileSync(sp, "utf8");
+            if (!st.includes("android:windowBackground")) {
+              st = st.replace(
+                "<item name=\"android:background\">@null</item>",
+                "<item name=\"android:background\">@null</item>\n        <item name=\"android:windowBackground\">#000000</item>\n        <item name=\"android:statusBarColor\">#000000</item>\n        <item name=\"android:navigationBarColor\">#000000</item>"
+              );
+              fs.writeFileSync(sp, st);
+            }
+          '
           npx cap sync android
 
       - name: Generate Android app icon

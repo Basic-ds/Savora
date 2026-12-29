@@ -21,7 +21,7 @@ export function Account({ account }) {
   if (account.recovery && account.session) return (
     <Card icon={KeyRound} color={ACCENT.akun} title="Buat password baru">
       <p className="muted">Masukkan password baru untuk <strong style={{ color: 'var(--fg)' }}>{account.email}</strong>.</p>
-      <form className="mt-3" onSubmit={e => {
+      <form key="recovery" className="mt-3" onSubmit={e => {
         e.preventDefault()
         const f = Object.fromEntries(new FormData(e.currentTarget))
         if (f.password !== f.confirm) { setMsg('Konfirmasi password tidak cocok.'); return }
@@ -59,7 +59,7 @@ export function Account({ account }) {
         </>
       ) : (
         <>
-          <form className="mt-3" onSubmit={e => {
+          <form key="delete-otp" className="mt-3" onSubmit={e => {
             e.preventDefault()
             const f = Object.fromEntries(new FormData(e.currentTarget))
             run(async () => {
@@ -106,7 +106,7 @@ export function Account({ account }) {
   if (forgot) return (
     <Card icon={KeyRound} color={ACCENT.akun} title="Reset password">
       {!resetEmail ? (
-        <form onSubmit={e => {
+        <form key="forgot-email" onSubmit={e => {
           e.preventDefault()
           const f = Object.fromEntries(new FormData(e.currentTarget))
           const email = String(f.email || '').trim()
@@ -126,7 +126,7 @@ export function Account({ account }) {
       ) : (
         <>
           <p className="muted">Klik tautan di email atau masukkan kode reset 6–8 digit beserta password baru di bawah ini.</p>
-          <form className="mt-3" onSubmit={e => {
+          <form key="forgot-otp" className="mt-3" onSubmit={e => {
             e.preventDefault()
             const f = Object.fromEntries(new FormData(e.currentTarget))
             if (f.password !== f.confirm) { setMsg('Konfirmasi password tidak cocok.'); return }
@@ -159,7 +159,7 @@ export function Account({ account }) {
   if (pendingEmail) return (
     <Card icon={MailCheck} color={ACCENT.akun} title="Verifikasi email">
       <p className="muted">Kami telah mengirim email verifikasi ke <strong style={{ color: 'var(--fg)' }}>{pendingEmail}</strong>. Cek kotak masuk atau folder spam, lalu klik tautan konfirmasi atau masukkan kode OTP 6–8 digit di bawah.</p>
-      <form className="mt-3" onSubmit={e => {
+      <form key="verify-otp" className="mt-3" onSubmit={e => {
         e.preventDefault()
         const f = Object.fromEntries(new FormData(e.currentTarget))
         run(async () => {
@@ -214,7 +214,7 @@ export function Account({ account }) {
   return (
     <Card icon={Cloud} color={ACCENT.akun} title="Akun">
       <div className="seg">{[['masuk', 'Masuk'], ['daftar', 'Daftar']].map(([k, l]) => <button key={k} type="button" className="btn" aria-pressed={mode === k} onClick={() => { setMode(k); setMsg(''); setInfo(''); setUnconfirmedEmail('') }}>{l}</button>)}</div>
-      <form onSubmit={submit}>
+      <form key={`auth-${mode}`} onSubmit={submit}>
         {mode === 'daftar' && <Field label="Nama tampilan (maks. 20 karakter)" name="name" required maxLength={20} />}
         <Field label="Email" name="email" type="email" required autoCapitalize="none" autoComplete="email" />
         <Field label="Password" name="password" type="password" required minLength={mode === 'daftar' ? 8 : undefined} autoComplete={mode === 'masuk' ? 'current-password' : 'new-password'} />
